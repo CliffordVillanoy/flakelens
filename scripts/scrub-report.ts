@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { redactSecrets } from '../src/engine/group/normalize.ts';
+import { cutAtBoundary, redactSecrets } from '../src/engine/group/normalize.ts';
 
 // DEV-50: the CI report is uploaded as an artifact, so it is rebuilt from an ALLOWLIST before the upload. Nothing is copied
 // unless it is named here; anything else (the commit author, committer and body, the source diff, environment, attachments,
@@ -34,7 +34,7 @@ const UNIX_PATH = /(?<![\w:.-])\/(?:home|Users|root|__w)(?:\/[^\s"'`<>|():]{1,10
 
 /** Cleans one free-text value: repo-relative paths, no other absolute path, no email, no secret. */
 export function cleanText(value: string, root = '', runs = true): string {
-  let s = value.length > TEXT_CAP ? value.slice(0, TEXT_CAP) : value;
+  let s = value.length > TEXT_CAP ? cutAtBoundary(value, TEXT_CAP) : value;
   if (root) {
     const re = new RegExp(`${escapeRe(root).replace(/\//g, '[\\\\/]')}(?:[\\\\/]|(?![A-Za-z0-9_]))`, 'g');
     s = s.replace(re, '');

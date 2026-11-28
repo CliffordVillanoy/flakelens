@@ -164,3 +164,14 @@ it('plain branch names and subjects are still kept readable after the new patter
   const out = scrubReport({ config: { metadata: { gitCommit: { hash: '4e06c97', subject: 'DEV-51: close the three secret-masking gaps', branch: 'ci/dev-50-scrub-allowlist' } } } } as Json) as { config: { metadata: { gitCommit: Record<string, string> } } };
   expect(out.config.metadata.gitCommit).toMatchObject({ subject: 'DEV-51: close the three secret-masking gaps', branch: 'ci/dev-50-scrub-allowlist' });
 });
+
+it('a token that straddles the 50,000-character field cut leaves no piece of itself (DEV-51)', () => {
+  const token = j('gh', 'p_') + 'a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8';
+  for (const at of [49_960, 49_975, 49_990, 49_999]) {
+    const subject = 'x '.repeat(at / 2) + token + ' end';
+    const out = scrubReport({ config: { metadata: { gitCommit: { hash: '4e06c97', subject, branch: 'main' } } } } as Json);
+    const text = asText(out);
+    expect(text, String(at)).not.toContain(j('gh', 'p_'));
+    expect(text, String(at)).not.toContain('a1B2c3');
+  }
+});
