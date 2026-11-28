@@ -1,4 +1,5 @@
 import type { CauseConfidence, CauseId, EvidenceLine } from '../types';
+import { cutAtBoundary } from '../group/normalize';
 import { CAUSE_RULES, MAX_LINE_CHARS, type CauseRule, type RuleCategory, type Weight } from './rules';
 
 // classifyFailure (DEV-37): which cause is a failure text probably about, with the lines that say so.
@@ -102,7 +103,9 @@ interface Hit {
 
 const quote = (line: string): string => {
   const t = line.trim();
-  return t.length > MAX_EVIDENCE_CHARS ? t.slice(0, MAX_EVIDENCE_CHARS).trim() : t;
+  // The quote is raw (verifyEvidence compares it with the raw log) and masked where it is shown, so the cut must not leave a
+  // piece of a token behind (DEV-51).
+  return t.length > MAX_EVIDENCE_CHARS ? cutAtBoundary(t, MAX_EVIDENCE_CHARS).trim() : t;
 };
 
 export function classifyFailure(input: ClassifyInput): CauseResult {
