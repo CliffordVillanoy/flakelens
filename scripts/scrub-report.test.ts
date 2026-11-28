@@ -128,3 +128,39 @@ it('as a command: scrub then verify exits 0; verify on the dirty file exits 1 an
   expect(node('scripts/verify-report.ts', file).status).toBe(1);
   expect(node('scripts/scrub-report.ts', file).status).not.toBe(0); // a bad file fails the step
 });
+
+// ---- DEV-51: known token shapes in the kept commit subject and branch (the runs: false path) ----
+// Built at run time from pieces, so no key-shaped literal is stored in this file.
+const j = (...parts: string[]) => parts.join('');
+const KNOWN: Record<string, string> = {
+  'GitHub token': j('gh', 'p_') + 'a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8',
+  'GitHub server token': j('gh', 's_') + 'a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8',
+  'GitHub oauth token': j('gh', 'o_') + 'a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8',
+  'GitHub fine-grained token': j('github_', 'pat_') + 'A1b2C3d4E5f6G7h8I9j0K1l2M3n4',
+  'API key': j('s', 'k-', 'ant-api03-') + 'AbCdEfGhIjKlMnOpQrStUvWx',
+  'Slack token': j('xo', 'xb-') + '123456789012-abcdefghijkl',
+  'npm token': j('np', 'm_') + 'a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8',
+  'AWS key id': j('AK', 'IA') + 'ABCDEFGHIJKLMNOP',
+  'AWS temporary key id': j('AS', 'IA') + 'ABCDEFGH12345678',
+  'Stripe key': j('sk_', 'live_') + 'abcdefghijklmnopqrstuvwx',
+  'Google key': j('AI', 'za') + 'SyA1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P',
+  JWT: j('ey', 'J') + 'hbGciOiJIUzI1NiJ9.' + j('ey', 'J') + 'zdWIiOiIxMjM0NTY3ODkwIn0.dBjftJeZ4CVPmB92K27uhbUJU1p1r',
+};
+
+for (const [name, token] of Object.entries(KNOWN)) {
+  it(`a ${name} in the commit subject or the branch is masked by the scrub, and the verifier rejects it if it is not`, () => {
+    const report = (subject: string, branch: string) => ({ config: { metadata: { gitCommit: { hash: '4e06c97', subject, branch } } }, suites: [], errors: [], stats: {} }) as Json;
+    const out = scrubReport(report(`fix: use ${token} for the build`, `feature/${token}`));
+    expect(asText(out)).not.toContain(token.slice(0, 14));
+    expect(verifyReport(out, asText(out).length)).toEqual([]);
+    expect(asText(out)).toContain('fix: use [redacted] for the build');
+    // an unscrubbed report with the same value is rejected, in the subject and in the branch
+    const raw = report(`fix: use ${token} for the build`, `feature/${token}`);
+    expect(verifyReport(raw, 1000).map((p) => p.at)).toEqual(expect.arrayContaining(['config.metadata.gitCommit.subject', 'config.metadata.gitCommit.branch']));
+  });
+}
+
+it('plain branch names and subjects are still kept readable after the new patterns', () => {
+  const out = scrubReport({ config: { metadata: { gitCommit: { hash: '4e06c97', subject: 'DEV-51: close the three secret-masking gaps', branch: 'ci/dev-50-scrub-allowlist' } } } } as Json) as { config: { metadata: { gitCommit: Record<string, string> } } };
+  expect(out.config.metadata.gitCommit).toMatchObject({ subject: 'DEV-51: close the three secret-masking gaps', branch: 'ci/dev-50-scrub-allowlist' });
+});
