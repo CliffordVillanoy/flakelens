@@ -271,3 +271,20 @@ it('a page the worker never controlled (the first visit) is not told: it has no 
   act(() => void sw.dispatchEvent(new Event('controllerchange')));
   expect(screen.queryByRole('button', { name: 'Reload' })).toBeNull();
 });
+
+// DEV-46 (security check): the sticky update toast needs an old worker in control. On a first, uncontrolled visit it never shows,
+// whichever way the new worker arrives; and a tab that clicked Reload does not get a second one (see the test above).
+it('the update toast never shows on a first uncontrolled visit: a worker installing, installed or waiting, with no controller', () => {
+  render(<Toasts />);
+  const sw = container(null);
+  const waiting = worker('installed');
+  const installing = worker('installing');
+  const reg = registration({ installing, waiting });
+  act(() => watchRegistration(reg as never, sw as never, noReload));
+  setState(installing, 'installed');
+  act(() => void reg.dispatchEvent(new Event('updatefound')));
+  act(() => void sw.dispatchEvent(new Event('controllerchange')));
+  expect(screen.queryByText('A new version of FlakeLens is ready. Reload to use it.')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Reload' })).toBeNull();
+  expect(waiting.postMessage).not.toHaveBeenCalled();
+});

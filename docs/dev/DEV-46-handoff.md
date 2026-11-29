@@ -55,6 +55,8 @@ Gate 3 = v1 done-when (works fully offline, accessibility pass done) plus the re
 | Markdown, CSV, JSON export and report | Met (DEV-42) |
 | PWA install and offline use | Met (DEV-45): offline load, sample and import tested; update flow tested with two builds |
 | Works fully offline | Met on Chromium; not tested on real Safari or Firefox |
+| Update without mixed files, several tabs open | Met after the review fix (I-1): other tabs are told, a missing screen file shows Reload; e2e with two tabs; live two-deploy check is the Dev Ops chat's |
+| Hosts that redirect /index.html (Cloudflare) | Fix with the Dev Ops chat (3b5943e) and its e2e test (ac57e77); not on this branch |
 | Accessibility: axe every screen, both themes | Met on Chromium |
 | Accessibility: keyboard-only walkthrough | Met (scripted, section 3) |
 | Accessibility: screen reader pass (NVDA) | NOT done: needs the owner (checklist in section 2) |
@@ -72,6 +74,10 @@ Gate 3 = v1 done-when (works fully offline, accessibility pass done) plus the re
 5. Secret masking (DEV-51): list the documented limits (natural-language secrets, short Cookie values, letters-only strings, unknown-prefix keys under 24 characters).
 6. CI: the e2e report is scrubbed by an allowlist and checked by a verifier (DEV-49, DEV-50, DEV-52); CodeQL default setup is on.
 7. README roadmap and the copy doc sections 9 and 13 (new notice text, install tip, iOS line, retired hint keys).
+8. Section 15 (update with several tabs open): when one tab takes the new worker (Reload), the new worker deletes the old build cache, so every other open tab that the worker controls shows the sticky "new version, Reload" notice (no forced reload, so no import is lost); a screen whose file is gone shows the same message with a Reload button instead of a blank page. A page the worker never controlled (a first visit left open across a deploy) gets no notice: only the screen message if a file is missing. The tab that clicked Reload reloads itself and gets no second notice.
+9. Section 15 (redirecting host): the worker stores plain copies of the pages, never a redirected response (Cloudflare Pages answers /index.html with a 308; a redirected response cannot be shown for a page load). Fix and its e2e test (a host that redirects /index.html) are with the Dev Ops chat (3b5943e, ac57e77).
+10. Data handling: while an import runs, Remove, Undo and commit-label edits are refused (a running import writes its result over the state it started from); Clear all data makes every earlier Undo useless (a removal made before it cannot be restored, and a restore that was saving when it ran is deleted again); the not-imported lists mask secrets like the other exports.
+11. Notices: the toast text of a toast is spoken through its own status region, which is rendered empty before the text arrives (screen reader behaviour to confirm in the NVDA pass).
 
 ## 7. Release notes draft (v1)
 
@@ -95,6 +101,8 @@ Safer
 Known limits
 - Safari: Copy Markdown on the Report page may be refused by Safari (the copy waits for the cause analysis first, and Safari only allows a clipboard write straight after the click). FlakeLens then shows "Couldn't copy" with a Download .md button, so nothing is lost. Deferred Minor: a fix (write a ClipboardItem that holds a promise) cannot be tested on real Safari here and could break Copy in Chrome.
 - Safari may clear stored runs after about 7 days without use; import the files again.
+- Log search can count a match inside a masked secret without highlighting it.
+- A tab left open on an old uncontrolled first visit across an update may need a manual reload (it shows a Reload button when a screen cannot load).
 - Detection was checked on the flake lab only; a check on real CI history is still open.
 - Secret masking is pattern based: it does not catch a secret written as a sentence.
 - Each update downloads the whole app again (about 2 MB).
@@ -119,6 +127,15 @@ What I found by reading the code, for Safari and Firefox:
 Not tested at all: real iOS Safari (install flow, 7-day eviction), real Firefox and WebKit engines.
 
 ## 9. Deferred Minor findings
+
+From the independent review (DEV-46 part 1), not fixed, by ruling of planning:
+
+- M-3: log search counts matches on the raw text but marks them on the masked text, so searching inside a masked token shows a count with nothing marked; and rows are re-masked on every scroll (not measured). A fix would redact the whole log at search time or rework the counter. Edge case.
+- M-4 (partly done): each toast's status region is now rendered empty before its text; whether that is enough for NVDA is for the NVDA pass.
+- M-6: the `commitLabels` parameter of `importFiles` is only used by tests; kept.
+- M-7: the CSP is a meta tag, which cannot set frame-ancestors; the Cloudflare headers (DEV-56) cover it.
+
+Other:
 
 1. Safari clipboard in Report Copy Markdown (failure mode in section 8 and in the release notes); not fixed by decision of planning (2026-11-29).
 2. Extra browsers in CI: not done. Cost estimate for a later decision: two browser installs (about 150 to 200 MB, cache them) and about 1 extra minute of e2e per browser.

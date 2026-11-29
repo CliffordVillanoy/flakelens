@@ -102,6 +102,7 @@ export const useStore = create<State>()((set, get) => ({
 
   async removeImport(importId) {
     if (get().importing) return null; // same reason: a removed file would come back when the import finishes
+    const epoch = clears; // before any await: a Clear all data during the storage delete below must make the Undo useless
     const { mode, dataset, storage } = get();
     const slice = mode === 'user' ? importSlice(dataset, importId) : null;
     if (!slice) return null;
@@ -119,7 +120,7 @@ export const useStore = create<State>()((set, get) => ({
         set({ storage: 'failed' });
       }
     }
-    return { fileName: slice.result.record.fileName, result: slice.result, index: slice.index, last: dataset.imports.length === 1, epoch: clears };
+    return { fileName: slice.result.record.fileName, result: slice.result, index: slice.index, last: dataset.imports.length === 1, epoch };
   },
 
   async restoreRemoved(removed) {
@@ -135,6 +136,8 @@ export const useStore = create<State>()((set, get) => ({
       const bare = importSlice(setCommitLabel(restoreImport(emptyDataset(), removed.result, 0), removed.result.record.importId, ''), removed.result.record.importId)!;
       await db.saveImport(bare.result);
       if (label) await db.saveCommitLabel(removed.result.record.importId, label);
+      // Clear all data ran while the row was being saved: take it out again, so nothing the person cleared stays in storage.
+      if (removed.epoch !== clears) await db.deleteImport(removed.result.record.importId);
     } catch {
       set({ storage: 'failed' });
     }
