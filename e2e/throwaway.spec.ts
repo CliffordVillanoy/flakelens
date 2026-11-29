@@ -15,6 +15,6 @@ test('throwaway: always fails with planted fake text', () => {
   throw new Error(`deliberate failure for the DEV-55 artifact check: ${planted}\n${longLine}`);
 });
 
-test('throwaway: fails on the first attempt and passes on the retry', ({}, testInfo) => {
-  if (testInfo.retry === 0) throw new Error(`deliberate first-attempt failure: ${planted}`);
+test('throwaway: fails on the first attempt and passes on the retry', () => {
+  if (test.info().retry === 0) throw new Error(`deliberate first-attempt failure: ${planted}`);
 });
