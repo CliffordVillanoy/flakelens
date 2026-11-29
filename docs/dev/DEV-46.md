@@ -11,7 +11,7 @@
 
 **Acceptance Criteria:**
 1. One whole-change review by a fresh reviewer on the most capable model, using the plan's Review Focus (5 items) with one line of evidence each, plus checks for security, privacy, data integrity (a v0 stored row still loads), accessibility, copy and the engine boundary.
-2. The security chat re-reviews JUnit, fingerprints, classifier, exports and PWA; its findings are fixed or ruled.
+2. One complete security scan by the security chat once all v1 feature tickets are merged (owner decision 2026-11-29: finish the development tickets first, then one scan over the finished feature set). It covers DEV-38 groups, DEV-39 metadata, DEV-40 correlation, DEV-41 full page and log viewer, DEV-42 exports and report, DEV-43 JUnit (delta), DEV-45 PWA (service worker, cache, offline, update flow), DEV-52 and the CI scripts. Its flags become dev tickets (Critical and Important fixed with tests that failed first; Low fixed or accepted with a ruling). When the scan is closed, the security chat publishes `docs/security/review-2026-11-22.md` with its status table in one push (owner decision), via the Dev Ops chat on the owner's yes.
 3. Accessibility: axe on every new screen and dialog in both themes, a keyboard-only walkthrough, and one screen reader pass (NVDA on Windows) with notes.
 4. Browsers: the e2e smoke flow runs on Chromium, Firefox and WebKit (install the extra browsers under the D: drive cache); list differences; check downloads, dialogs and IndexedDB behaviour for Safari risks.
 5. Gate 3 checklist (spec 18): v1 done-when (works offline, accessibility pass done) and the real-data check published; list anything not met.

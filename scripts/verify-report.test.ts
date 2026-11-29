@@ -88,3 +88,23 @@ it('a report full of unknown keys stops being read after a bounded number of pro
   const problems = verifyReport({ ...base(), config: many }, 1000);
   expect(problems.length).toBeLessThanOrEqual(1_010);
 });
+
+// DEV-52: a cut would leave the tail of a long field unscanned, so a field over 50,000 characters is rejected instead.
+it('rejects a string field over 50,000 characters at its key path, and never prints any part of it', () => {
+  const filler = 'LONGFIELDFILLER ';
+  const long = (n: number) => filler.repeat(Math.ceil(n / filler.length)).slice(0, n);
+  const over = verifyReport(withSuite(long(50_001)), 1000);
+  expect(over).toEqual([{ kind: 'too-long', at: 'suites[0].title' }]);
+  expect(JSON.stringify(over)).not.toContain('LONGFIELD');
+  expect(kinds(withSuite(long(50_000)))).toEqual([]); // exactly at the cap still passes
+  // any key path: a message deep in a result, a tag, a value under an array
+  const deep = { ...base(), suites: [{ specs: [{ tests: [{ results: [{ errors: [{ message: long(50_001) }] }] }] }] }] };
+  expect(verifyReport(deep, 1000).map((p) => p.at)).toEqual(['suites[0].specs[0].tests[0].results[0].errors[0].message']);
+  expect(JSON.stringify(verifyReport({ ...base(), config: { metadata: { gitCommit: { subject: long(50_001) } } } }, 1000))).not.toContain('LONGFIELD');
+});
+
+it('an over-long key name is rejected too, with a short path', () => {
+  const r = verifyReport({ ...base(), config: { ['K'.repeat(60_000)]: 1 } }, 1000);
+  expect(r.map((p) => p.kind)).toContain('too-long');
+  expect(JSON.stringify(r).length).toBeLessThan(1000);
+});
