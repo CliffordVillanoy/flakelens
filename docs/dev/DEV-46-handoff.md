@@ -2,13 +2,11 @@
 
 Written by the dev chat on branch `review/dev-46-v1-hand-off` (off main df1a1d4). Version, tag, merge and deploy stay with the Dev Ops chat.
 
-## 1. Troubleshooting line (for UI/UX, through planning)
+## 1. Troubleshooting line (done)
 
-Proposed place: a new README section `## Troubleshooting`, between "Privacy and Data Handling" and "Technology Stack" (or just before "Feedback"). Proposed text, one line:
+UI/UX decision (README only, not in the app): a `## Troubleshooting` section before Feedback with the line "Update not showing? Close all FlakeLens tabs and windows, then open it again. The new version starts on the next fresh open." Added to the README.
 
-> **An update does not appear.** Close all FlakeLens tabs and windows, then open FlakeLens again. The new version is installed in the background and starts on the next fresh open.
-
-The app already offers a Reload button in the update toast; this line is for people who dismissed it or never saw it. Not added to the app UI (no copy key needed). If UI/UX wants it in the app too, the natural place is the Settings page under About, as a tooltip on the version line (new interim key `settings.about.updateHelp`).
+Also decided and done in the fix pass: `pwa.offlineReady` ("FlakeLens now works offline.") shows only once the page is controlled by the worker (the load after the first visit), once per install, 8 s; the Tests, Groups and log search boxes draw a 2px focus ring (checked at 3:1 in both themes by an e2e test).
 
 ## 2. NVDA screen reader checklist (needs a human; NOT done)
 
@@ -32,7 +30,7 @@ Use NVDA with Firefox or Chrome on Windows, dark and light theme, in this order.
 A scripted Tab walk (not committed) over Start, Tests, Settings and Loaded data, 12 to 30 stops each:
 
 - Order follows the visual order on every screen. No keyboard trap: the walk wraps from the last control back to the browser chrome and then the first control.
-- Every stop shows a focus ring except the Tests search box, whose focus is shown by its border (measured as no outline or shadow; contrast was checked by axe, which passes). Minor: confirm the border change is at least 3:1 against the field (WCAG 2.4.11/1.4.11); not changed.
+- Every stop shows a focus ring. The Tests search box showed focus by its border colour only; fixed in the fix pass (2px ring, 3:1 checked in both themes).
 - "Skip to results" is the first stop after the document on Settings and Loaded data (fine); it is not offered on Start (nothing to skip to).
 - The offline-ready toast's Dismiss button joins the tab order at the end of the page, after the content: correct for a toast that must not take focus.
 - Existing e2e `keyboard.spec.ts` covers shortcuts, panel open and close, and Esc.

@@ -256,7 +256,7 @@ export function LogViewer({ raw, test, run, evidence, jump }: Props) {
   return (
     <div className="flex flex-col overflow-hidden rounded-lg border border-border">
       <div className="flex flex-wrap items-center gap-2 border-b border-border bg-card px-3 py-2">
-        <label className="flex h-8 min-w-0 flex-[1_1_180px] items-center gap-2 rounded-md border border-input bg-background px-2 focus-within:border-link">
+        <label className="flex h-8 min-w-0 flex-[1_1_180px] items-center gap-2 rounded-md border border-input bg-background px-2 focus-within:border-link focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring">
           <Search size={14} className="text-muted-foreground" aria-hidden="true" />
           <input
             type="search"

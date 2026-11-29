@@ -1,9 +1,12 @@
-import { it, expect, vi, afterEach } from 'vitest';
+import { it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { Toasts, clearToasts } from '../components/Toasts';
 import { useStore } from '../data/store';
+import { clearPrefs, setPref } from './prefs';
 import { PRECACHE_PREFIX, clearUserCaches, installApp, isIosSafari, trackInstall, usePwa, watchRegistration } from './pwa';
 
+const forgetOffline = () => window.localStorage.removeItem('flakelens.offlineReadyShown'); // a new install
+beforeEach(() => setPref('offlineReadyShown', true));
 afterEach(() => {
   clearToasts();
   vi.restoreAllMocks();
@@ -152,20 +155,39 @@ it('storage off but nothing loaded, sample data only, or stored data: the plain 
   }
 });
 
-it('the first install shows "works offline" once, and not again on a later install', () => {
-  vi.useFakeTimers();
+it('the first visit shows no "works offline" toast: the page is not controlled by the worker yet', () => {
+  forgetOffline();
   render(<Toasts />);
   const first = worker('installing');
   act(() => watchRegistration(registration({ installing: first }) as never, container(null) as never, noReload));
   setState(first, 'activated');
-  expect(screen.getByText('FlakeLens now works offline.')).toBeInTheDocument();
-  act(() => void vi.advanceTimersByTime(8_300));
   expect(screen.queryByText('FlakeLens now works offline.')).toBeNull();
-  const again = worker('installing');
-  act(() => watchRegistration(registration({ installing: again }) as never, container(null) as never, noReload));
-  setState(again, 'activated');
+});
+
+it('the next load, controlled by the worker, shows it once with an 8 s timer, and never again', () => {
+  forgetOffline();
+  vi.useFakeTimers();
+  render(<Toasts />);
+  act(() => watchRegistration(registration() as never, container({}) as never, noReload));
+  expect(screen.getByText('FlakeLens now works offline.')).toBeInTheDocument();
+  act(() => void vi.advanceTimersByTime(6_000));
+  expect(screen.queryByText('FlakeLens now works offline.')).not.toBeNull();
+  act(() => void vi.advanceTimersByTime(2_400));
+  expect(screen.queryByText('FlakeLens now works offline.')).toBeNull();
+  act(() => watchRegistration(registration() as never, container({}) as never, noReload)); // a third load
   expect(screen.queryByText('FlakeLens now works offline.')).toBeNull();
   vi.useRealTimers();
+});
+
+it('Clear all data keeps the once-per-install flag, so the toast does not come back after it', () => {
+  forgetOffline();
+  render(<Toasts />);
+  act(() => watchRegistration(registration() as never, container({}) as never, noReload));
+  expect(screen.getByText('FlakeLens now works offline.')).toBeInTheDocument();
+  clearPrefs();
+  act(() => clearToasts());
+  act(() => watchRegistration(registration() as never, container({}) as never, noReload));
+  expect(screen.queryByText('FlakeLens now works offline.')).toBeNull();
 });
 
 it('an updated worker (one already in control) does not say "works offline"', () => {

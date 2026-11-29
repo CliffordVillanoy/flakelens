@@ -38,16 +38,18 @@ function announceUpdate(waiting: ServiceWorker, sw: ServiceWorkerContainer, hook
   else toastSticky(t('pwa.update'), { label: t('pwa.updateAction'), run: apply });
 }
 
-/** Watches a registration: a worker that waits shows the update toast; the very first worker shows "works offline" once. */
+/**
+ * Watches a registration. A worker that waits shows the update toast. "Works offline" is shown once per install, on the first load
+ * that the worker controls (the load after the first visit), when it is true: not on the first visit, which the worker does not control.
+ */
 export function watchRegistration(reg: ServiceWorkerRegistration, sw: ServiceWorkerContainer, hooks: Hooks = { reload: () => reload.now() }) {
+  if (sw.controller && !getPref('offlineReadyShown', false)) {
+    setPref('offlineReadyShown', true);
+    toast(t('pwa.offlineReady'), 8000);
+  }
   const track = (w: ServiceWorker) =>
     w.addEventListener('statechange', () => {
-      if (sw.controller) {
-        if (w.state === 'installed') announceUpdate(w, sw, hooks); // an old worker is in control: this one waits for consent
-      } else if (w.state === 'activated' && !getPref('offlineReadyShown', false)) {
-        setPref('offlineReadyShown', true);
-        toast(t('pwa.offlineReady'), 8000);
-      }
+      if (sw.controller && w.state === 'installed') announceUpdate(w, sw, hooks); // an old worker is in control: this one waits for consent
     });
   if (reg.waiting && sw.controller) announceUpdate(reg.waiting, sw, hooks);
   if (reg.installing) track(reg.installing);

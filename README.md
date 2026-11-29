@@ -347,6 +347,10 @@ FlakeLens follows an incremental development approach, prioritizing test reliabi
 
 Additional enhancements will be prioritized based on development progress, technical feasibility, and user feedback.
 
+## Troubleshooting
+
+Update not showing? Close all FlakeLens tabs and windows, then open it again. The new version starts on the next fresh open.
+
 ## Feedback
 
 Found a bug or have an idea? Open an issue with one of the [issue templates](https://github.com/CliffordVillanoy/flakelens/issues/new/choose), and never attach real test reports or secrets. Report security problems privately, as described in the [security policy](SECURITY.md). To contribute, see the [contributing guide](CONTRIBUTING.md).
