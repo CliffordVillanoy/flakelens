@@ -7,6 +7,7 @@ import type { Dataset, TestScore } from '@/engine/types';
 import * as db from './db';
 import { ImportRefused, ImportTimeout, runImport, type ImportSummary } from './importer';
 import { clearPrefs } from '../lib/prefs';
+import { clearUserCaches } from '../lib/userCaches';
 import { loadSample } from './sample';
 
 export type Mode = 'empty' | 'user' | 'sample';
@@ -219,6 +220,7 @@ export const useStore = create<State>()((set, get) => ({
         storage = 'failed'; // memory is still cleared; the page says storage trouble
       }
     }
+    await clearUserCaches(); // anything user-derived in Cache Storage; the build precache stays
     clearPrefs(); // column choice and dismissed tips; theme, density and the shortcuts switch stay
     set({ ...empty(), storage, skippedRows: 0, lastImport: null, importError: null, labelFailed: [] });
   },

@@ -2,19 +2,22 @@ import { useEffect, useRef, useState } from 'react';
 import { CircleCheck, Undo2, X } from 'lucide-react';
 import { create } from 'zustand';
 import { t } from '../copy';
-import { secondaryButton } from './buttons';
+import { primaryButton, secondaryButton } from './buttons';
 
-type Kind = 'info' | 'error' | 'undo';
+type Kind = 'info' | 'error' | 'undo' | 'sticky';
+type Action = { label: string; run: () => void };
 interface Item {
   id: number;
   text: string;
   kind: Kind;
   undo?: () => void;
-  action?: { label: string; run: () => void }; // an error toast can offer one other way to get the result
+  action?: Action; // an error toast can offer one other way to get the result; a sticky toast's primary button
+  secondary?: Action; // a sticky toast's second button
+  closeMs?: number; // an info toast's own time
 }
 interface ToastState {
   items: Item[];
-  push(text: string, kind: Kind, undo?: () => void, action?: Item['action']): void;
+  push(text: string, kind: Kind, undo?: () => void, action?: Action, extra?: Pick<Item, 'secondary' | 'closeMs'>): void;
   remove(id: number): void;
 }
 const MAX_TOASTS = 2;
@@ -22,12 +25,29 @@ let next = 0;
 // Oldest first, so the newest sits at the bottom; at most 2 at a time (the oldest makes room).
 const useToasts = create<ToastState>()((set) => ({
   items: [],
-  push: (text, kind, undo, action) => set((s) => ({ items: [...s.items, { id: next++, text, kind, undo, action }].slice(-MAX_TOASTS) })),
+  push: (text, kind, undo, action, extra) =>
+    set((s) => {
+      if (kind === 'sticky' && s.items.some((x) => x.kind === 'sticky' && x.text === text)) return s; // one of each at a time
+      const items = [...s.items, { id: next++, text, kind, undo, action, ...extra }];
+      // The oldest makes room, but a sticky toast (a new version is ready) is never pushed out by other toasts.
+      while (items.length > MAX_TOASTS) {
+        const i = items.findIndex((x) => x.kind !== 'sticky');
+        if (i < 0) break;
+        items.splice(i, 1);
+      }
+      return { items };
+    }),
   remove: (id) => set((s) => ({ items: s.items.filter((x) => x.id !== id) })),
 }));
 
 /** Success and info toast (DESIGN.md "System banners and toasts"): bottom left, newest at the bottom, closes after 5 s. */
-export const toast = (text: string) => useToasts.getState().push(text, 'info');
+export const toast = (text: string, closeMs?: number) => useToasts.getState().push(text, 'info', undefined, undefined, { closeMs });
+
+/** Toast with no timer and one or two buttons (DEV-45: a new version is ready). Never pushed out by other toasts, never takes focus. */
+/** Closes every toast at once (the pages never need it; tests do, because the store outlives a render). */
+export const clearToasts = () => useToasts.setState({ items: [] });
+
+export const toastSticky = (text: string, primary: Action, secondary?: Action) => useToasts.getState().push(text, 'sticky', undefined, primary, { secondary });
 /** Error toast: role alert, stays until dismissed. It may carry one action (for example "Download .md" when a copy is blocked). */
 export const toastError = (text: string, action?: { label: string; run: () => void }) => useToasts.getState().push(text, 'error', undefined, action);
 
@@ -60,13 +80,13 @@ function DismissButton({ onClick }: { onClick: () => void }) {
   );
 }
 
-function InfoToast({ text, leaving, close }: { text: string; leaving: boolean; close: () => void }) {
+function InfoToast({ text, leaving, close, ms }: { text: string; leaving: boolean; close: () => void; ms: number }) {
   const held = useRef(false);
   useEffect(() => {
     // Closes after 5 s, but never while hovered or focused.
-    const timer = setInterval(() => !held.current && close(), CLOSE_MS);
+    const timer = setInterval(() => !held.current && close(), ms);
     return () => clearInterval(timer);
-  }, [close]);
+  }, [close, ms]);
   return (
     <div
       data-toast
@@ -78,6 +98,33 @@ function InfoToast({ text, leaving, close }: { text: string; leaving: boolean; c
       className={`pointer-events-auto flex items-center gap-3 rounded-lg border border-border bg-card px-4 py-3 text-sm ${leaving ? 'motion-safe:animate-[toast-out_150ms_ease-in_forwards]' : 'motion-safe:animate-[toast-in_150ms_ease-out]'}`}
     >
       <span className="min-w-0 flex-1">{text}</span>
+      <DismissButton onClick={close} />
+    </div>
+  );
+}
+
+function StickyToast({ item, leaving, close }: { item: Item; leaving: boolean; close: () => void }) {
+  const run = (a: Action) => () => {
+    a.run();
+    close();
+  };
+  return (
+    <div
+      data-toast
+      onKeyDown={closeOnEsc(close)}
+      className={`pointer-events-auto flex flex-wrap items-center gap-3 rounded-lg border border-border bg-card px-4 py-3 text-sm ${leaving ? 'motion-safe:animate-[toast-out_150ms_ease-in_forwards]' : 'motion-safe:animate-[toast-in_150ms_ease-out]'}`}
+    >
+      <span className="min-w-0 flex-1">{item.text}</span>
+      {item.secondary && (
+        <button type="button" className={`${secondaryButton} h-7 px-2.5 text-[13px]`} onClick={run(item.secondary)}>
+          {item.secondary.label}
+        </button>
+      )}
+      {item.action && (
+        <button type="button" className={`${primaryButton} h-7 px-2.5 text-[13px]`} onClick={run(item.action)}>
+          {item.action.label}
+        </button>
+      )}
       <DismissButton onClick={close} />
     </div>
   );
@@ -164,9 +211,13 @@ export function Toasts() {
           <div key={x.id} role="status" aria-live="polite">
             <UndoToast text={x.text} leaving={leaving.includes(x.id)} close={() => dismiss(x.id)} onUndo={x.undo!} />
           </div>
+        ) : x.kind === 'sticky' ? (
+          <div key={x.id} role="status" aria-live="polite">
+            <StickyToast item={x} leaving={leaving.includes(x.id)} close={() => dismiss(x.id)} />
+          </div>
         ) : (
           <div key={x.id} role="status" aria-live="polite">
-            <InfoToast text={x.text} leaving={leaving.includes(x.id)} close={() => dismiss(x.id)} />
+            <InfoToast text={x.text} leaving={leaving.includes(x.id)} close={() => dismiss(x.id)} ms={x.closeMs ?? CLOSE_MS} />
           </div>
         ),
       )}

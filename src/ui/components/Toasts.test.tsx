@@ -1,10 +1,11 @@
 import { it, expect, vi, afterEach } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Toasts, toast, toastError, toastUndo } from './Toasts';
+import { Toasts, toast, toastError, toastUndo, toastSticky, clearToasts } from './Toasts';
 
 afterEach(() => {
   vi.useRealTimers();
+  clearToasts();
 });
 
 const names = () => screen.getAllByText(/^toast /).map((e) => e.textContent);
@@ -141,4 +142,72 @@ it('an error toast without an action is unchanged', () => {
   render(<Toasts />);
   act(() => toastError('toast plain'));
   expect(within(screen.getByText('toast plain').closest<HTMLElement>('[role=alert]')!).queryAllByRole('button')).toHaveLength(1); // only Dismiss
+});
+
+// ---- update and offline-ready toasts (DEV-45) ----
+it('a toast can close after another time: the offline-ready toast closes by itself after 8 s, not 5', () => {
+  vi.useFakeTimers();
+  render(<Toasts />);
+  act(() => toast('toast offline', 8000));
+  act(() => void vi.advanceTimersByTime(6_000));
+  expect(screen.queryByText('toast offline')).not.toBeNull();
+  act(() => void vi.advanceTimersByTime(2_400));
+  expect(screen.queryByText('toast offline')).toBeNull();
+});
+
+it('a sticky toast has no timer, a status role and its buttons: the first is primary, the second secondary', async () => {
+  vi.useFakeTimers();
+  const reload = vi.fn();
+  const anyway = vi.fn();
+  render(<Toasts />);
+  act(() => toastSticky('toast new version', { label: 'Reload', run: reload }, { label: 'Reload anyway', run: anyway }));
+  act(() => void vi.advanceTimersByTime(10 * 60_000));
+  const box = screen.getByText('toast new version').closest<HTMLElement>('[role=status]')!;
+  expect(box).not.toBeNull();
+  expect(box.querySelector('[data-timer]')).toBeNull();
+  const primary = within(box).getByRole('button', { name: 'Reload' });
+  const secondary = within(box).getByRole('button', { name: 'Reload anyway' });
+  expect(primary.className).toContain('bg-primary');
+  expect(secondary.className).not.toContain('bg-primary');
+  fireEvent.click(primary);
+  expect(reload).toHaveBeenCalledTimes(1);
+  expect(anyway).not.toHaveBeenCalled();
+});
+
+it('a sticky toast is never pushed out by other toasts: the older of the others makes room', () => {
+  render(<Toasts />);
+  act(() => {
+    toastSticky('toast sticky', { label: 'Reload', run: () => {} });
+    toast('toast a');
+    toast('toast b');
+    toast('toast c');
+  });
+  expect(screen.getByText('toast sticky')).toBeInTheDocument();
+  expect(names().sort()).toEqual(['toast c', 'toast sticky'].sort());
+});
+
+it('only one sticky toast shows at a time: a second with the same text replaces nothing', () => {
+  render(<Toasts />);
+  act(() => {
+    toastSticky('toast sticky', { label: 'Reload', run: () => {} });
+    toastSticky('toast sticky', { label: 'Reload', run: () => {} });
+  });
+  expect(screen.getAllByText('toast sticky')).toHaveLength(1);
+});
+
+it('a sticky toast never takes focus, and Esc on its focused button closes it', async () => {
+  render(<Toasts />);
+  const before = document.activeElement;
+  act(() => toastSticky('toast sticky', { label: 'Reload', run: () => {} }));
+  expect(document.activeElement).toBe(before);
+  act(() => screen.getByRole('button', { name: 'Reload' }).focus());
+  await userEvent.keyboard('{Escape}');
+  await vi.waitFor(() => expect(screen.queryByText('toast sticky')).toBeNull());
+});
+
+it('the fade is 150 ms and is off with reduced motion, for a sticky toast too', () => {
+  render(<Toasts />);
+  act(() => toastSticky('toast sticky', { label: 'Reload', run: () => {} }));
+  const el = screen.getByText('toast sticky').closest('[data-toast]') as HTMLElement;
+  expect(el.className).toContain('motion-safe:animate-[toast-in_150ms_ease-out]');
 });
