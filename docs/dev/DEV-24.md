@@ -1,6 +1,6 @@
 # DEV-24: Security D: frame guard and referrer policy (optional)
 
-**Status:** Optional (accepted risk for now; start only if the user asks)
+**Status:** Deferred (owner decision 2026-11-29: the project stays on GitHub Pages because it is a portfolio project; a hosting move will be decided only when there is a budget. S-1 and S-8 stay accepted limits until then; at a move the security chat reviews the header config)
 
 **Goal:** Reduce clickjacking risk on GitHub Pages, which cannot set response headers. Optional: the owner accepted S-1 and S-8 while hosting stays on Pages.
 
