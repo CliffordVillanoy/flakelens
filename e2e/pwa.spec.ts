@@ -62,13 +62,17 @@ test('the worker stores build files only: after an import there is one build cac
     expect(rel === '' || built.has(rel), u).toBe(true); // every entry is a build file (or the app's own address)
   }
   // a fake entry in another cache, as if something had stored user data: Clear all data removes it and keeps the build cache
-  await page.evaluate(async () => (await caches.open('user-data-test')).put('/flakelens/user-report', new Response('private')));
-  expect(await cacheNames(page)).toHaveLength(2);
+  await page.evaluate(async () => {
+    await (await caches.open('flakelens-user-test')).put('/flakelens/user-report', new Response('private'));
+    await (await caches.open('other-app-v1')).put('/other/x', new Response('theirs')); // another project on the same origin
+  });
+  expect(await cacheNames(page)).toHaveLength(3);
   await page.goto('./#/data');
   await page.getByRole('button', { name: 'Clear all data' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Clear all data' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Find your flaky tests' })).toBeVisible();
-  expect(await cacheNames(page)).toEqual(names);
+  expect((await cacheNames(page)).sort()).toEqual([...names, 'other-app-v1'].sort()); // the fake user cache is gone, the build cache and the other project's cache stay
+  await page.evaluate(() => caches.delete('other-app-v1'));
   expect(await page.evaluate(() => navigator.serviceWorker.getRegistrations().then((r) => r.length))).toBe(1); // nothing unregistered
 });
 

@@ -164,3 +164,20 @@ it('the worker source has no importScripts, no clients.claim, and writes to the 
   expect(src.match(/skipWaiting\(\)/g)?.length).toBe(1);
   expect(src).not.toMatch(/indexedDB|localStorage|sessionStorage/);
 });
+
+it('a missing file is never answered with index.html: only a page load gets it (a failed script must fail, not return HTML)', async () => {
+  const w = await installed();
+  // the host has no such file: the 404 comes back as it is
+  const [missing] = w.dispatch('fetch', { request: req(SCOPE + 'assets/gone-XYZ.js') });
+  const res = await missing!;
+  expect(res.status).toBe(404);
+  expect(await res.text()).not.toContain('<html>');
+});
+
+it('a worker script, a manifest or a data request is not a page load, so it does not get index.html either', async () => {
+  const w = await installed();
+  for (const p of ['sw.js', 'manifest.webmanifest', 'sample/none.json']) {
+    const [r] = w.dispatch('fetch', { request: req(SCOPE + p, { mode: 'same-origin' }) });
+    expect(await (await r!).text(), p).not.toBe(BUILD['index.html']);
+  }
+});

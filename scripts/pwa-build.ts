@@ -56,8 +56,15 @@ export function webManifest() {
   };
 }
 
+/** The build fails, not the page, when a path could leave the base path: only plain relative paths inside the build are allowed. */
+export function checkPaths(files: [string, string][]) {
+  if (files.length === 0) throw new Error('pwa: nothing to precache (is the build output folder empty?)');
+  for (const [p] of files) if (!/^(?!.*\.\.)(?!\/)(?!.*\/\/)[\w.-]+(?:\/[\w.-]+)*$/.test(p)) throw new Error(`pwa: ${p} is outside the base path`);
+}
+
 export function writePwaFiles(dir: string, template = readFileSync(join(import.meta.dirname, 'sw.template.js'), 'utf8')) {
   const files = listBuildFiles(dir);
+  checkPaths(files);
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'sw.js'), renderWorker(template, cacheName(files), files));
   writeFileSync(join(dir, 'manifest.webmanifest'), JSON.stringify(webManifest(), null, 2));

@@ -29,10 +29,16 @@ function fakeCaches(names: string[]) {
   return { live, keys: async () => [...live], delete: vi.fn(async (n: string) => live.delete(n)) } as unknown as CacheStorage & { live: Set<string> };
 }
 
-it('Clear all data removes every cache that is not the build precache, and keeps the precache', async () => {
-  const cs = fakeCaches([`${PRECACHE_PREFIX}abc123`, 'user-data-cache', 'runtime', 'workbox-precache-v2-old']);
+it('Clear all data removes this app\'s caches that are not the build precache, and keeps the precache', async () => {
+  const cs = fakeCaches([`${PRECACHE_PREFIX}abc123`, 'flakelens-user-test', 'flakelens-runtime']);
   await clearUserCaches(cs);
   expect([...cs.live]).toEqual([`${PRECACHE_PREFIX}abc123`]);
+});
+
+it('a cache with another prefix survives: other projects on the same origin keep theirs', async () => {
+  const cs = fakeCaches([`${PRECACHE_PREFIX}abc123`, 'flakelens-user-test', 'user-data-cache', 'workbox-precache-v2-old', 'other-app-v1']);
+  await clearUserCaches(cs);
+  expect([...cs.live].sort()).toEqual([`${PRECACHE_PREFIX}abc123`, 'other-app-v1', 'user-data-cache', 'workbox-precache-v2-old']);
 });
 
 it('Clear all data with no Cache Storage (an old browser, a blocked context) does nothing and does not throw', async () => {
@@ -46,17 +52,17 @@ it('Clear all data with no Cache Storage (an old browser, a blocked context) doe
 });
 
 it('the store clears the caches too: a fake user entry in a non-precache cache is gone after clearAll, the precache stays', async () => {
-  const cs = fakeCaches([`${PRECACHE_PREFIX}abc123`, 'report-copy']);
+  const cs = fakeCaches([`${PRECACHE_PREFIX}abc123`, 'flakelens-user-test', 'other-app-v1']);
   vi.stubGlobal('caches', cs);
   useStore.setState({ storage: 'off' });
   await useStore.getState().clearAll();
-  expect([...cs.live]).toEqual([`${PRECACHE_PREFIX}abc123`]);
+  expect([...cs.live].sort()).toEqual([`${PRECACHE_PREFIX}abc123`, 'other-app-v1']);
 });
 
 it('Clear all data unregisters nothing', async () => {
   const unregister = vi.fn();
   vi.stubGlobal('navigator', { ...navigator, serviceWorker: { getRegistrations: async () => [{ unregister }], addEventListener() {} } });
-  await clearUserCaches(fakeCaches([`${PRECACHE_PREFIX}x`, 'y']));
+  await clearUserCaches(fakeCaches([`${PRECACHE_PREFIX}x`, 'flakelens-y']));
   expect(unregister).not.toHaveBeenCalled();
 });
 

@@ -2,7 +2,10 @@ import { expect, it } from 'vitest';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { cacheName, listBuildFiles, webManifest, writePwaFiles } from './pwa-build';
+import { createHash } from 'node:crypto';
+import { cacheName, checkPaths, listBuildFiles, webManifest, writePwaFiles } from './pwa-build';
+
+const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 
 // DEV-45: the build writes sw.js and manifest.webmanifest next to the built page. Criteria 1, 11a, 11b, 11e, 11g.
 function fakeDist(extra: Record<string, string> = {}) {
@@ -73,4 +76,19 @@ it('the worker, the build and the app agree on the cache prefix (Clear all data 
   const { PRECACHE_PREFIX } = await import('../src/ui/lib/userCaches');
   expect(readFileSync('scripts/sw.template.js', 'utf8')).toContain(`const PREFIX = '${PRECACHE_PREFIX}';`);
   expect(cacheName([])).toMatch(new RegExp(`^${PRECACHE_PREFIX}`));
+});
+
+it('the build fails when there is nothing to precache (an empty or wrong output folder)', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'flakelens-empty-'));
+  expect(() => writePwaFiles(dir)).toThrow(/nothing to precache/);
+  expect(existsSync(join(dir, 'sw.js'))).toBe(false);
+  writeFileSync(join(dir, 'sw.js'), 'x'); // the worker itself and the manifest do not count
+  expect(() => writePwaFiles(dir)).toThrow(/nothing to precache/);
+});
+
+it('the build fails when a listed path would leave the base path: parent segments, absolute paths, other origins, odd characters', () => {
+  for (const bad of ['../x.js', 'a/../../x.js', '/abs.js', 'C:/x.js', 'https://evil.test/x.js', 'a b.js', 'a//b.js', 'x?y.js']) {
+    expect(() => checkPaths([[bad, sha('x')]]), bad).toThrow(/outside the base path/);
+  }
+  expect(() => checkPaths([['assets/index-a1B2.js', sha('x')], ['index.html', sha('y')], ['fonts/Mona-Sans.woff2', sha('z')]])).not.toThrow();
 });
