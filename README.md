@@ -351,7 +351,7 @@ Additional enhancements will be prioritized based on development progress, techn
 
 FlakeLens is tested on Chromium browsers such as Chrome and Edge. Firefox and Safari should work but are not tested yet. Safari needs version 16.4 or newer.
 
-Safari may clear stored runs after about 7 days without use. If that happens, import your files again.
+Safari may clear saved runs after 7 days without use. If it does, import your files again.
 
 ## Troubleshooting
 
