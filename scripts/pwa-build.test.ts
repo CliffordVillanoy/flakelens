@@ -28,6 +28,13 @@ it('lists the built static files with a sha-256 each, in a stable order, without
   expect(list.every(([, h]) => /^[0-9a-f]{64}$/.test(h))).toBe(true);
 });
 
+it('host files are not stored by the worker: _headers (not always served as a file) and 404.html (an error page)', () => {
+  const { dir } = fakeDist();
+  writeFileSync(join(dir, '_headers'), '/*\n  X-Test: 1\n');
+  writeFileSync(join(dir, '404.html'), '<h1>not found</h1>');
+  expect(listBuildFiles(dir).map(([p]) => p)).toEqual(['assets/index-AAA.js', 'brand/icon-192.png', 'index.html', 'sample/run-00.json']);
+});
+
 it('the worker and the manifest are written next to index.html, with the build hash in the cache name and no placeholder left', () => {
   const { dir } = fakeDist();
   writePwaFiles(dir);

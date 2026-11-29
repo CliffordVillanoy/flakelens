@@ -11,7 +11,10 @@ import { PRECACHE_PREFIX as PREFIX } from '../src/ui/lib/userCaches.ts'; // the 
 
 const sha256 = (data: Buffer | string) => createHash('sha256').update(data).digest('hex');
 
-/** The static files of the build that the worker stores: everything except the worker, the manifest and source maps. */
+/** Not stored by the worker: itself, the manifest, and the host files (_headers is not served as a file on some hosts, 404.html is an error page). */
+const NOT_PRECACHED = new Set(['sw.js', 'manifest.webmanifest', '_headers', '404.html']);
+
+/** The static files of the build that the worker stores: everything except those and source maps. */
 export function listBuildFiles(dir: string): [string, string][] {
   const out: [string, string][] = [];
   const walk = (d: string) => {
@@ -20,7 +23,7 @@ export function listBuildFiles(dir: string): [string, string][] {
       if (e.isDirectory()) walk(p);
       else {
         const rel = relative(dir, p).split('\\').join('/');
-        if (rel === 'sw.js' || rel === 'manifest.webmanifest' || rel.endsWith('.map')) continue;
+        if (NOT_PRECACHED.has(rel) || rel.endsWith('.map')) continue;
         out.push([rel, sha256(readFileSync(p))]);
       }
     }
