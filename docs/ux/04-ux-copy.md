@@ -382,6 +382,7 @@ Rule for the build: the visible text is exactly what is in the Text column. Word
 |---|---|---|
 | `import.file.waiting` | Waiting | ✓ |
 | `import.partial.badDate` | {file}: the run start time couldn't be read, so this run keeps its import order. | ✓ |
+| `import.partial.textShortened` | {count, plural, one {# very long name or message was} other {# very long names or messages were}} shortened to keep the app fast. | ✓ Confirmed 2026-11-29 (DEV-54). A line in the partial-import notice, warning style, not its own banner |
 | `import.fail.timeout` | {file} took too long to read and wasn't imported. Try a smaller file or fewer runs. | ✓ |
 | `import.fail.tooMany` | That's more than {limit} files at once. Drop fewer files, or split them into batches. | ✓ |
 | `import.fail.tooBig` | These files add up to more than {limit}. Drop fewer files at a time. | ✓ |
