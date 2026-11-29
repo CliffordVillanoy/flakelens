@@ -65,12 +65,15 @@ test('phone width: one column, nothing scrolls sideways', async ({ page }) => {
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
-test('a 5 MB log draws at most 150 rows, stays responsive, searches the whole log, and a token never reaches the page', async ({ page }) => {
+// DEV-54: a failure message is cut at 100,000 characters when it is imported, so the largest log a person can import is about 1,000 lines
+// of this kind. The 5 MB log itself (61,204 lines) is still drawn and timed by the unit test in src/ui/components/LogViewer.test.tsx.
+test('a log at the import cap draws at most 150 rows, stays responsive, searches the whole log, and a token never reaches the page', async ({ page }) => {
   test.setTimeout(120_000);
-  const lines = Array.from({ length: 61_204 }, (_, i) => `${i + 1} GET /api/orders/12345 failed with status 503 after 30000ms retry=2 host=db-7.internal`);
+  const lines = Array.from({ length: 1_000 }, (_, i) => `${i + 1} GET /api/orders/12345 failed with status 503 after 30000ms retry=2 host=db-7.internal`);
   lines[41] = `Timeout 30000ms exceeded while waiting for locator('#pay-now') token=${FAKE}`;
   const message = lines.join('\n');
-  expect(message.length).toBeGreaterThan(5_000_000);
+  expect(message.length).toBeGreaterThan(80_000);
+  expect(message.length).toBeLessThan(100_000); // under the import cap, so nothing is cut
   const report = (status: string, withError: boolean, start: string) => ({
     config: {},
     stats: { startTime: start },
@@ -107,12 +110,12 @@ test('a 5 MB log draws at most 150 rows, stays responsive, searches the whole lo
   const rows = () => page.locator('[data-line]').count();
   expect(await rows()).toBeGreaterThan(0);
   expect(await rows()).toBeLessThanOrEqual(150);
-  await expect(page.getByText(/^Lines \d+ to \d+ of 61,204$/)).toBeVisible();
+  await expect(page.getByText(/^Lines \d+ to \d+ of 1,000$/)).toBeVisible();
 
   // Jumping to the end keeps the drawn rows under the limit.
   await region.focus();
   await page.keyboard.press('End');
-  await expect(page.locator('[data-line="61204"]')).toBeAttached();
+  await expect(page.locator('[data-line="1000"]')).toBeAttached();
   expect(await rows()).toBeLessThanOrEqual(150);
 
   // Search covers the whole log and answers quickly.

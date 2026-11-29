@@ -206,3 +206,29 @@ it('report: a hostile name is one line of text', () => {
   expect(md).not.toMatch(/^## injected/m);
   expect(md.split('\n').filter((l) => l.startsWith('## '))).toEqual(['## Summary', '## Top Flaky tests']);
 });
+
+// DEV-54 / SC-6: "commits" in the JSON export is a COUNT of distinct commits, not text, and no export carries a commit label.
+// A commit label that holds a token (typed by the person, or read from a report) must not reach any file.
+it('a commit label that holds a token reaches no export file: JSON commits is a number, and CSV, JSON and Markdown never contain it', () => {
+  const token = ['gh', 'p_'].join('') + 'a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8';
+  const ds = fixture();
+  ds.runs.forEach((r) => (r.commit = `release-${token}`));
+  ds.runs.forEach((r) => (r.reportCommit = token));
+  const i = input(ds);
+  const json = JSON.parse(jsonFile(i)) as { tests: { commits: unknown }[] };
+  for (const t of json.tests) expect(typeof t.commits).toBe('number');
+  for (const file of [jsonFile(i), csvFile(i), reportMarkdown(buildReport(i))]) {
+    expect(file).not.toContain(token);
+    expect(file).not.toContain(token.slice(0, 8));
+  }
+});
+
+it('every text field of the JSON export goes through the masking helper (a token in a name, file or project is masked)', () => {
+  const token = ['gh', 'p_'].join('') + 'a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8';
+  const ds = fixture();
+  const t = ds.tests.find((x) => x.testId === 'flaky')!;
+  t.title = `login ${token}`;
+  t.file = `src/${token}.spec.ts`;
+  t.project = `p-${token}`;
+  expect(jsonFile(input(ds))).not.toContain(token.slice(0, 10));
+});

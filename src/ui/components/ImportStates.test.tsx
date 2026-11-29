@@ -97,3 +97,27 @@ it('a single file without commit info keeps its own name in the note', () => {
   );
   expect(screen.getByText('No commit info found in only.json. Evidence across commits will be limited.')).toBeInTheDocument();
 });
+
+// DEV-54: "shortened" is one line inside the import notice, like the unreadable-duration line, with singular and plural wording.
+const shortened = (count: number) => record({ result: 'partial', notices: [{ code: 'import.partial.textShortened', severity: 'warning', params: { count } }] });
+
+it('one shortened text: a single line in the notice, in the singular', () => {
+  render(<ImportBanner summary={{ records: [shortened(1)], newFlaky: 0, newRuns: 1, wasEmpty: false }} totals={{ tests: 3, runs: 2 }} onDismiss={() => {}} />);
+  const banner = screen.getByRole('status');
+  expect(banner).toHaveTextContent('1 very long name or message was shortened to keep the app fast.');
+  expect(screen.getAllByRole('status')).toHaveLength(1); // not a banner of its own
+  expect(screen.getByText('1 very long name or message was shortened to keep the app fast.').closest('[role=status]')).toBe(banner);
+});
+
+it('many shortened texts: the plural wording, counted', () => {
+  render(<ImportBanner summary={{ records: [shortened(2)], newFlaky: 0, newRuns: 1, wasEmpty: false }} totals={{ tests: 3, runs: 2 }} onDismiss={() => {}} />);
+  expect(screen.getByRole('status')).toHaveTextContent('2 very long names or messages were shortened to keep the app fast.');
+});
+
+it('the shortened line sits with the other lines of a partial import, and a record without it shows none', () => {
+  const dur = record({ result: 'partial', notices: [{ code: 'import.partial.badDuration', severity: 'warning', params: { count: 3 } }] });
+  render(<ImportBanner summary={{ records: [dur, shortened(5)], newFlaky: 0, newRuns: 2, wasEmpty: false }} totals={{ tests: 3, runs: 2 }} onDismiss={() => {}} />);
+  const b = screen.getByRole('status');
+  expect(b).toHaveTextContent('3 results had an unreadable duration.');
+  expect(b).toHaveTextContent('5 very long names or messages were shortened to keep the app fast.');
+});

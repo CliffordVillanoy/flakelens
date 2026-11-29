@@ -9,6 +9,7 @@ const NOTICE_CODES = {
   'import.partial.noName': 1,
   'import.partial.badDuration': 1,
   'import.partial.badDate': 1,
+  'import.partial.textShortened': 1,
   'import.dupeIds': 1,
   'import.dupeRun': 1,
   'import.noCommit': 1,

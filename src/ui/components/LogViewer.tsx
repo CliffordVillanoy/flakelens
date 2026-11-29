@@ -35,27 +35,44 @@ interface Segment {
   current: boolean;
 }
 
+/** At most this many search hits are marked on one displayed line (DEV-54): a dense search on a huge line stays fast. The current hit is always marked. */
+export const MAX_MARKS_PER_LINE = 500;
+
 // Splits one displayed line at the quoted words and at every search hit, so each piece is plain text in or out of a mark.
-function segments(text: string, quote: string | null, needle: string, currentNth: number | null): Segment[] {
-  const marks: { from: number; to: number; kind: 'quote' | 'hit'; nth: number }[] = [];
+// One linear sweep: the hits are found left to right and never overlap, the quote is one range, so the cut points can be merged
+// in order and each piece looks only at the hit and the quote it can be inside.
+export function segments(text: string, quote: string | null, needle: string, currentNth: number | null): Segment[] {
+  let qFrom = -1;
+  let qTo = -1;
   if (quote) {
     const at = text.indexOf(quote);
-    if (at !== -1) marks.push({ from: at, to: at + quote.length, kind: 'quote', nth: 0 });
+    if (at !== -1) {
+      qFrom = at;
+      qTo = at + quote.length;
+    }
   }
+  const hits: { from: number; to: number; nth: number }[] = [];
   if (needle !== '') {
     const lower = text.toLowerCase();
     let nth = 0;
-    for (let at = lower.indexOf(needle); at !== -1; at = lower.indexOf(needle, at + needle.length)) marks.push({ from: at, to: at + needle.length, kind: 'hit', nth: nth++ });
+    for (let at = lower.indexOf(needle); at !== -1; at = lower.indexOf(needle, at + needle.length)) {
+      if (nth < MAX_MARKS_PER_LINE || nth === currentNth) hits.push({ from: at, to: at + needle.length, nth });
+      nth++;
+    }
   }
-  if (marks.length === 0) return [{ text, quote: false, hit: false, current: false }];
-  const cuts = [...new Set([0, text.length, ...marks.flatMap((m) => [m.from, m.to])])].sort((a, b) => a - b);
+  if (qFrom === -1 && hits.length === 0) return [{ text, quote: false, hit: false, current: false }];
+  const cuts = new Set<number>([0, text.length]);
+  if (qFrom !== -1) cuts.add(qFrom).add(qTo);
+  for (const h of hits) cuts.add(h.from).add(h.to);
+  const points = [...cuts].sort((a, b) => a - b);
   const out: Segment[] = [];
-  for (let i = 0; i + 1 < cuts.length; i++) {
-    const from = cuts[i]!;
-    const to = cuts[i + 1]!;
-    const inside = marks.filter((m) => m.from <= from && to <= m.to);
-    const hit = inside.find((m) => m.kind === 'hit');
-    out.push({ text: text.slice(from, to), quote: inside.some((m) => m.kind === 'quote'), hit: !!hit, current: !!hit && hit.nth === currentNth });
+  let k = 0; // the first hit that ends after the piece starts
+  for (let p = 0; p + 1 < points.length; p++) {
+    const from = points[p]!;
+    const to = points[p + 1]!;
+    while (k < hits.length && hits[k]!.to <= from) k++;
+    const hit = k < hits.length && hits[k]!.from <= from && to <= hits[k]!.to ? hits[k]! : undefined;
+    out.push({ text: text.slice(from, to), quote: qFrom !== -1 && qFrom <= from && to <= qTo, hit: !!hit, current: !!hit && hit.nth === currentNth });
   }
   return out;
 }

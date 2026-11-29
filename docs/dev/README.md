@@ -96,7 +96,7 @@ Written 2026-11-25. Build order is in "Build sequence from 2026-11-26" in the v1
 | [DEV-42](DEV-42.md) | Export CSV and JSON, report preview | Frontend | DEV-36; board from the UI/UX chat | Merged (PR #21) |
 | [DEV-43](DEV-43.md) | JUnit XML importer | Backend (importer) + small frontend | DEV-39 | Merged (PR #22) |
 | [DEV-44](DEV-44.md) | Real-data check of the flaky detector (own CI history) | Backend (evaluation) | DEV-43 | Waiting for data, local only (needs 60 runs, 3 weeks) |
-| [DEV-45](DEV-45.md) | Installable offline app (PWA) | Frontend (build, service worker) | DEV-33, DEV-38, DEV-40, DEV-41 and DEV-42 | To do |
+| [DEV-45](DEV-45.md) | Installable offline app (PWA) | Frontend (build, service worker) | DEV-33, DEV-38, DEV-40, DEV-41 and DEV-42 | Merged (PR #29) |
 | [DEV-46](DEV-46.md) | v1 review and release hand-off | Fix or refinement (review) | DEV-28 to DEV-45 | To do |
 | [DEV-47](DEV-47.md) | Failed run square is filled, More to check indented | Frontend (small) | none (before DEV-46) | Done locally (not pushed) |
 | [DEV-48](DEV-48.md) | Start: Try sample data is a link | Frontend (small) | none (after DEV-43) | Merged (PR #23) |
@@ -105,6 +105,8 @@ Written 2026-11-25. Build order is in "Build sequence from 2026-11-26" in the v1
 | [DEV-51](DEV-51.md) | Close the three secret-masking gaps (Basic auth, AWS and Stripe keys, evidence cut) | Backend (engine) | DEV-50 | Merged (PR #26) |
 | [DEV-52](DEV-52.md) | verify-report fails over-long fields | CI/CD script (small) | DEV-51 | Merged (PR #28) |
 | [DEV-53](DEV-53.md) | Version number and v1 release | Release (Dev Ops) | criterion 1 none; release after DEV-46 | Criterion 1 merged (PR #27) |
+| [DEV-54](DEV-54.md) | Security scan fixes: log search freeze, import text caps, JSON commits masking | Frontend and backend (small) | none | Done locally (not pushed) |
+| [DEV-55](DEV-55.md) | CI hardening from the security scan, and an error-text artifact | CI/CD (Dev Ops) | none | In progress |
 
 ### Renumbering (2026-11-26)
 
