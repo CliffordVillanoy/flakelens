@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CircleCheck, Undo2, X } from 'lucide-react';
 import { create } from 'zustand';
 import { t } from '../copy';
@@ -177,6 +177,17 @@ function UndoToast({ text, leaving, close, onUndo }: { text: string; leaving: bo
   );
 }
 
+/** The status region of one toast. It is rendered empty and its content follows on the next effect, so a screen reader sees the region before the text. */
+export function LiveToast({ children }: { children: ReactNode }) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
+  return (
+    <div role="status" aria-live="polite">
+      {ready ? children : null}
+    </div>
+  );
+}
+
 export function Toasts() {
   const items = useToasts((s) => s.items);
   const remove = useToasts((s) => s.remove);
@@ -211,17 +222,17 @@ export function Toasts() {
             <DismissButton onClick={() => dismiss(x.id)} />
           </div>
         ) : x.kind === 'undo' ? (
-          <div key={x.id} role="status" aria-live="polite">
+          <LiveToast key={x.id}>
             <UndoToast text={x.text} leaving={leaving.includes(x.id)} close={() => dismiss(x.id)} onUndo={x.undo!} />
-          </div>
+          </LiveToast>
         ) : x.kind === 'sticky' ? (
-          <div key={x.id} role="status" aria-live="polite">
+          <LiveToast key={x.id}>
             <StickyToast item={x} leaving={leaving.includes(x.id)} close={() => dismiss(x.id)} />
-          </div>
+          </LiveToast>
         ) : (
-          <div key={x.id} role="status" aria-live="polite">
+          <LiveToast key={x.id}>
             <InfoToast text={x.text} leaving={leaving.includes(x.id)} close={() => dismiss(x.id)} ms={x.closeMs ?? CLOSE_MS} />
-          </div>
+          </LiveToast>
         ),
       )}
     </div>

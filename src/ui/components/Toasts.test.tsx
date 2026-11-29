@@ -1,7 +1,8 @@
 import { it, expect, vi, afterEach } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Toasts, toast, toastError, toastUndo, toastSticky, clearToasts } from './Toasts';
+import { renderToString } from 'react-dom/server';
+import { LiveToast, Toasts, toast, toastError, toastUndo, toastSticky, clearToasts } from './Toasts';
 
 afterEach(() => {
   vi.useRealTimers();
@@ -210,4 +211,22 @@ it('the fade is 150 ms and is off with reduced motion, for a sticky toast too', 
   act(() => toastSticky('toast sticky', { label: 'Reload', run: () => {} }));
   const el = screen.getByText('toast sticky').closest('[data-toast]') as HTMLElement;
   expect(el.className).toContain('motion-safe:animate-[toast-in_150ms_ease-out]');
+});
+
+// ---- DEV-46 review M-4: the live region is on the page before its text ----
+// A status region that is inserted already holding its text is skipped by some screen readers. Each toast's region is put on the
+// page empty, and the toast follows right after (the next effect), so the text arrives in a region that was already there.
+it('the live region of a toast is rendered empty first: the first render (what the page gets before effects run) has no text in it', () => {
+  const html = renderToString(<LiveToast>toast words</LiveToast>);
+  expect(html).toContain('role="status"');
+  expect(html).toContain('aria-live="polite"');
+  expect(html).not.toContain('toast words');
+});
+
+it('after mounting, the same region holds the toast text; one status element per toast, no duplicate text', () => {
+  render(<Toasts />);
+  act(() => toast('toast once'));
+  expect(screen.getAllByText('toast once')).toHaveLength(1);
+  const region = screen.getByText('toast once').closest('[role=status]')!;
+  expect(region).toHaveAttribute('aria-live', 'polite');
 });
