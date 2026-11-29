@@ -82,6 +82,7 @@ export const useStore = create<State>()((set, get) => ({
   },
 
   async setCommitLabel(importId, label) {
+    if (get().importing) return 'readonly'; // a running import writes its result over the state it started from: no edits meanwhile
     const { mode, dataset, storage } = get();
     if (mode !== 'user') return 'readonly';
     // Memory first: Tests and the Evidence text recompute at once, whatever storage does next.
@@ -100,6 +101,7 @@ export const useStore = create<State>()((set, get) => ({
   },
 
   async removeImport(importId) {
+    if (get().importing) return null; // same reason: a removed file would come back when the import finishes
     const { mode, dataset, storage } = get();
     const slice = mode === 'user' ? importSlice(dataset, importId) : null;
     if (!slice) return null;
@@ -121,7 +123,7 @@ export const useStore = create<State>()((set, get) => ({
   },
 
   async restoreRemoved(removed) {
-    if (removed.epoch !== clears) return false; // Clear all data ran after the removal: that data must stay gone
+    if (get().importing || removed.epoch !== clears) return false; // Clear all data ran after the removal: that data must stay gone
     const { dataset, storage } = get();
     const next = restoreImport(dataset, removed.result, removed.index);
     if (next === dataset) return false;

@@ -140,3 +140,20 @@ it('Undo without a clear in between still restores, and says so', async () => {
   expect(await useStore.getState().restoreRemoved(gone)).toBe(true);
   expect(ids()).toHaveLength(2);
 });
+
+// DEV-46 review I-2: Remove, Undo and label edits must not race a running import (the import writes its result over the state it
+// started from, so a removed file would come back and a label would be lost).
+it('while an import runs: Remove is disabled, and the store refuses to remove, restore or label', async () => {
+  await open([lab('run-00.json'), lab('run-01.json')]);
+  const id = useStore.getState().dataset.imports[0]!.importId;
+  const gone = (await useStore.getState().removeImport(id))!;
+  useStore.setState({ importing: { files: ['big.json'], done: 0 } });
+  expect(await useStore.getState().removeImport(useStore.getState().dataset.imports[0]!.importId)).toBeNull();
+  expect(await useStore.getState().restoreRemoved(gone)).toBe(false);
+  expect(await useStore.getState().setCommitLabel(useStore.getState().dataset.imports[0]!.importId, 'abc1234')).toBe('readonly');
+  expect(ids()).toEqual(['run-01.json']); // nothing changed
+  expect(screen.getAllByRole('button', { name: 'Remove' }).every((b) => (b as HTMLButtonElement).disabled)).toBe(true);
+  expect(screen.getAllByRole('textbox').every((b) => (b as HTMLInputElement).readOnly || (b as HTMLInputElement).disabled)).toBe(true);
+  useStore.setState({ importing: null });
+  expect(await useStore.getState().restoreRemoved(gone)).toBe(true); // and it all works again afterwards
+});
