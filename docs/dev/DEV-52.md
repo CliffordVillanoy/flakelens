@@ -1,6 +1,6 @@
 # DEV-52: verify-report fails over-long fields instead of cutting them
 
-**Status:** To do (low priority; do it before the next change to scrub-report.ts or verify-report.ts; own commit or PR, after DEV-51 merges)
+**Status:** Done locally (2026-11-29, branch `ci/dev-52-verify-long-fields` off origin/main b584131, worktree `flakelens-dev52`; dev chat reports 1388 unit, typecheck, lint, build green; e2e not rerun, CI scrub and verify steps exercise it; not pushed). New hash verify-report.ts 1858d53aeeb5ee06 (was 009f494ed878daf7); scrub-report.ts unchanged 1cfebf8680c97688. Security APPROVED 2026-11-29 (commit `8df7476`). Info follow-up, not blocking, rides the next change to verify-report.ts: for email, absolute-path, secret-like and forbidden-key problems the key path is still printed uncapped, and a key NAME that is itself an email would print into the public CI log (only possible after a scrub regression, because the scrub writes allowlisted key names only). Fix: apply short() to every key path, print the placeholder `<unknown key>` for a key not in ALLOWED_KEYS, same for the CLI line output, with a test using an email-shaped key.
 
 **Goal:** The CI report verifier never leaves part of a field unscanned.
 
