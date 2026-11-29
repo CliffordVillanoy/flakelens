@@ -41,7 +41,7 @@ describe('public/_headers', () => {
     expect(header('/*', 'X-Content-Type-Options')).toBe('nosniff');
     expect(header('/*', 'Referrer-Policy')).toBe('no-referrer');
     expect(header('/*', 'Cross-Origin-Opener-Policy')).toBe('same-origin');
-    expect(header('/*', 'Cross-Origin-Resource-Policy')).toBe('same-origin');
+    expect(file).not.toMatch(/Cross-Origin-Resource-Policy/); // low value on a public static site, and a per-path override cannot be proven locally
     const hsts = header('/*', 'Strict-Transport-Security')!;
     expect(hsts).toMatch(/^max-age=\d{7,}$/);
     expect(hsts).not.toMatch(/preload|includeSubDomains/);
@@ -53,12 +53,8 @@ describe('public/_headers', () => {
     expect(p).not.toContain('clipboard-write');
   });
 
-  it('shows the brand images to other origins and keeps everything else same-origin', () => {
-    expect(all.get('/brand/*')).toEqual(['! Cross-Origin-Resource-Policy', 'Cross-Origin-Resource-Policy: cross-origin']);
-  });
-
   it('revalidates the unhashed entry files and caches only the hashed assets for a year', () => {
-    for (const p of ['/index.html', '/sw.js', '/manifest.webmanifest']) expect(header(p, 'Cache-Control'), p).toBe('no-cache');
+    for (const p of ['/', '/index.html', '/sw.js', '/manifest.webmanifest']) expect(header(p, 'Cache-Control'), p).toBe('no-cache');
     expect(header('/assets/*', 'Cache-Control')).toBe('public, max-age=31536000, immutable');
     expect(header('/*', 'Cache-Control')).toBeUndefined(); // a host may merge it with its own default
     const immutable = [...all.entries()].filter(([, l]) => l.some((x) => /immutable/.test(x))).map(([p]) => p);

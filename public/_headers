@@ -7,14 +7,10 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), midi=(), magnetometer=(), gyroscope=(), accelerometer=(), clipboard-read=()
   Strict-Transport-Security: max-age=31536000
   Cross-Origin-Opener-Policy: same-origin
-  Cross-Origin-Resource-Policy: same-origin
-
-# The brand images may be shown on other sites (README, social cards): everything else stays same-origin.
-/brand/*
-  ! Cross-Origin-Resource-Policy
-  Cross-Origin-Resource-Policy: cross-origin
 
 # Files without a hash in the name are revalidated on every load, so a new deploy is seen at once.
+/
+  Cache-Control: no-cache
 /index.html
   Cache-Control: no-cache
 /sw.js
