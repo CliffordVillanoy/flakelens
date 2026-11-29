@@ -32,7 +32,11 @@ export function listBuildFiles(dir: string): [string, string][] {
 /** The cache name: the prefix plus a hash of every file path and content, so a new build is a new cache. */
 export const cacheName = (files: [string, string][]) => PREFIX + sha256(JSON.stringify(files)).slice(0, 12);
 
-/** The worker source: the template with the cache name and the file list put in. */
+/**
+ * The worker source: the template with the cache name and the file list put in. The hash list is written into sw.js at build
+ * time, as one constant. sw.js itself is not in the hashed set: it is never cached, and the browser fetches it for its update
+ * checks over HTTPS with updateViaCache "none", so it never comes from the HTTP cache.
+ */
 export function renderWorker(template: string, cache: string, files: [string, string][]): string {
   return template.replace("'__CACHE__'", () => JSON.stringify(cache).replace(/"/g, "'")).replace('const FILES = __FILES__;', () => `const FILES = ${JSON.stringify(files)};`);
 }
