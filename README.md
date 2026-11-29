@@ -112,6 +112,8 @@ FlakeLens evaluates historical execution outcomes across runs, allowing it to de
 
 ### Flake Lab Results
 
+> **Checked on the flake lab only.** The numbers below come from the synthetic lab. Detection has not yet been checked against real CI history from other projects; that check is still open, and until it is done these results say how the engine behaves on known cases, not how often it is right on real data.
+
 | Method | CI Runs | Precision | Recall | F1 Score |
 |---|---:|---:|---:|---:|
 | **FlakeLens Engine** | 4 | 1.00 | 1.00 | 1.00 |
@@ -326,15 +328,22 @@ FlakeLens follows an incremental development approach, prioritizing test reliabi
 - [x] Automated privacy verification
 - [x] Synthetic detection evaluation
 
+### v1 — Evidence and Reports
+
+- [x] Commit labels for imported files
+- [x] JUnit XML report import
+- [x] Individual imported-file removal
+- [x] Failure fingerprinting and cause grouping
+- [x] Rule-based root-cause classification
+- [x] Test detail page with run timeline and log viewer
+- [x] Correlation by browser, shard and time
+- [x] Markdown, CSV and JSON export
+- [x] Install as an app and use it offline
+- [ ] Validation against real-world datasets (not done yet: detection is checked on the flake lab only)
+
 ### Planned Enhancements
 
-- [ ] Commit labels for imported files
-- [ ] JUnit XML report import
-- [ ] Individual imported-file removal
-- [ ] Failure fingerprinting and cause grouping
-- [ ] Rule-based root-cause classification
 - [ ] AI-assisted explanations with supporting evidence
-- [ ] Validation against real-world datasets
 
 Additional enhancements will be prioritized based on development progress, technical feasibility, and user feedback.
 
