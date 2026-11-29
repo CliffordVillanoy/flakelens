@@ -7,7 +7,7 @@ import { buildDataset } from '@/engine/score/testkit';
 import type { Dataset } from '@/engine/types';
 import { useStore } from '../data/store';
 import { buildGroups, type Fail } from '../data/groupsFixture';
-import { Toasts } from '../components/Toasts';
+import { Toasts, clearToasts } from '../components/Toasts';
 import { Report } from './Report';
 
 const files: { name: string; mime: string; body: string }[] = [];
@@ -31,6 +31,7 @@ const fixture = () =>
 
 const writeText = vi.fn();
 beforeEach(() => {
+  clearToasts(); // the toast store outlives a render: one test's toast must not be there for the next
   files.length = 0;
   writeText.mockReset().mockResolvedValue(undefined);
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
@@ -89,7 +90,7 @@ it('the Markdown view shows the exact text in a block that scrolls sideways and 
 it('Copy Markdown puts the same Markdown on the clipboard and says so', async () => {
   show('scope=all');
   await userEvent.click(screen.getByRole('button', { name: 'Copy Markdown' }));
-  expect(writeText).toHaveBeenCalledTimes(1);
+  await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
   const md = writeText.mock.calls[0]![0] as string;
   expect(md).toMatch(/^# FlakeLens report\n/);
   expect(await screen.findByText('Copied the report. Paste it into your ticket.')).toBeInTheDocument();
@@ -104,7 +105,7 @@ it('a blocked clipboard shows an alert that offers Download .md, and the action 
   const alert = (await screen.findByText("Couldn't copy. Your browser blocked clipboard access. Download the .md file instead.")).closest<HTMLElement>('[role=alert]')!;
   expect(alert).toBeInTheDocument();
   await userEvent.click(within(alert).getByRole('button', { name: 'Download .md' }));
-  expect(files).toHaveLength(1);
+  await waitFor(() => expect(files).toHaveLength(1));
   expect(files[0]!.name).toBe('flakelens-report.md');
   expect(screen.queryByText("Couldn't copy. Your browser blocked clipboard access. Select the text and copy it yourself.")).toBeNull(); // the old wording is not used here
   await waitFor(() => expect(screen.queryByRole('alert')).toBeNull()); // the action closes the alert
@@ -113,6 +114,7 @@ it('a blocked clipboard shows an alert that offers Download .md, and the action 
 it('Download .md writes flakelens-report.md and the toast names the file and the count', async () => {
   show('scope=all');
   await userEvent.click(screen.getByRole('button', { name: 'Download .md' }));
+  await waitFor(() => expect(files).toHaveLength(1));
   expect(files[0]!.name).toBe('flakelens-report.md');
   expect(files[0]!.mime).toMatch(/^text\/markdown/);
   expect(files[0]!.body).toMatch(/^# FlakeLens report\n/);
@@ -133,6 +135,7 @@ it('sample data shows an amber status line and says so inside the file', async (
   show('scope=all');
   expect(screen.getByText('This report uses sample data. It says so inside the file.')).toHaveAttribute('role', 'status');
   await userEvent.click(screen.getByRole('button', { name: 'Download .md' }));
+  await waitFor(() => expect(files).toHaveLength(1));
   expect(files[0]!.body).toContain('This report uses sample data. It says so inside the file.');
 });
 
@@ -155,6 +158,7 @@ it('a test with a likely cause gets "Likely cause" in the preview and the Markdo
   show('scope=all');
   await waitFor(() => expect(screen.getByRole('article')).toHaveTextContent('Likely cause: Network or external service (high confidence)'));
   await userEvent.click(screen.getByRole('button', { name: 'Download .md' }));
+  await waitFor(() => expect(files).toHaveLength(1));
   expect(files[0]!.body).toContain('Likely cause: Network or external service (high confidence)');
   expect(document.body.innerHTML).not.toContain('FAKE-TOKEN');
   expect(files[0]!.body).not.toContain('FAKE-TOKEN');
@@ -167,6 +171,7 @@ it('a hostile test name is plain text in the preview and escaped in the Markdown
   show('scope=all');
   expect(document.querySelector('img')).toBeNull();
   await userEvent.click(screen.getByRole('button', { name: 'Download .md' }));
+  await waitFor(() => expect(files).toHaveLength(1));
   expect(files[0]!.body).toContain('\\<img src=x onerror=alert(1)\\>');
   expect(files[0]!.body.split('\n').filter((l) => l.startsWith('## '))).toEqual(['## Summary', '## Top Flaky tests']);
 });
