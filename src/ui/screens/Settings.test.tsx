@@ -8,6 +8,7 @@ import { parseFiles } from '../data/worker';
 import { useStore } from '../data/store';
 import { getPref, setPref } from '../lib/prefs';
 import { applyTheme } from '../lib/theme';
+import { usePwa } from '../lib/pwa';
 import { DEFAULT_CONFIG } from '@/engine/config';
 import { App } from '../App';
 import { version } from '../../../package.json';
@@ -31,6 +32,7 @@ beforeEach(async () => {
   window.localStorage.clear();
   applyTheme();
   useStore.setState(initial, true);
+  usePwa.setState({ canInstall: false, installed: false, prompt: null });
   window.location.hash = '#/';
   vi.stubGlobal('fetch', async (url: string) => new Response(readFileSync(`public/${url}`, 'utf8')));
 });
@@ -161,4 +163,46 @@ it('works with no data loaded: Back goes to Start and Clear all data is off', as
   await open(false);
   expect(screen.getByRole('link', { name: 'Back to tests' })).toHaveAttribute('href', '#/');
   expect(screen.getByRole('button', { name: 'Clear all data' })).toBeDisabled();
+});
+
+// ---- install row under About (DEV-45, criteria 4 and 10) ----
+const aboutSection = () => screen.getByRole('heading', { name: 'About' }).closest('section') as HTMLElement;
+
+it('the install row is hidden when the browser cannot install', async () => {
+  await open();
+  expect(within(aboutSection()).queryByText('Install FlakeLens')).toBeNull();
+  expect(within(aboutSection()).queryByText('FlakeLens is installed')).toBeNull();
+});
+
+it('when the browser offers installation: a title, an Install app button, and the explanation as a tooltip', async () => {
+  usePwa.setState({ canInstall: true, installed: false, prompt: { prompt: async () => {} } as never });
+  await open();
+  const row = within(aboutSection()).getByText('Install FlakeLens').closest('[title]') as HTMLElement;
+  expect(row).toHaveAttribute('title', 'Opens in its own window and works offline. Your data stays in this browser.');
+  expect(within(row).getByRole('button', { name: 'Install app' })).toBeInTheDocument();
+  expect(within(aboutSection()).queryByText(/Opens in its own window/)).toBeNull(); // no hint line
+});
+
+it('the Install app button shows the browser prompt once', async () => {
+  const prompt = vi.fn(async () => {});
+  usePwa.setState({ canInstall: true, installed: false, prompt: { prompt } as never });
+  await open();
+  await userEvent.click(within(aboutSection()).getByRole('button', { name: 'Install app' }));
+  expect(prompt).toHaveBeenCalledTimes(1);
+});
+
+it('after install: "FlakeLens is installed" and an Installed pill, no button', async () => {
+  usePwa.setState({ canInstall: false, installed: true, prompt: null });
+  await open();
+  expect(within(aboutSection()).getByText('FlakeLens is installed')).toBeInTheDocument();
+  expect(within(aboutSection()).getByText('Installed')).toBeInTheDocument();
+  expect(within(aboutSection()).queryByRole('button', { name: 'Install app' })).toBeNull();
+});
+
+it('Safari on iPhone or iPad: one line of how-to, no button', async () => {
+  vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1');
+  await open();
+  expect(within(aboutSection()).getByText('On iPhone or iPad: Share, then Add to Home Screen')).toBeInTheDocument();
+  expect(within(aboutSection()).queryByRole('button', { name: 'Install app' })).toBeNull();
+  expect(within(aboutSection()).queryByText('Install FlakeLens')).toBeNull();
 });

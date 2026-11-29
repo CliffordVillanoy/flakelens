@@ -1,14 +1,15 @@
 import { useState, useSyncExternalStore, type ReactNode } from 'react';
-import { ArrowLeft, ExternalLink } from 'lucide-react';
+import { ArrowLeft, Download, ExternalLink } from 'lucide-react';
 import { DEFAULT_CONFIG } from '@/engine/config';
 import { t } from '../copy';
 import { useStore } from '../data/store';
 import { loadedSummary } from '../data/loaded';
 import { ClearDataDialog } from '../components/ClearDataDialog';
 import { toast } from '../components/Toasts';
-import { dangerButton } from '../components/buttons';
+import { dangerButton, secondaryButton } from '../components/buttons';
 import { getPref, setPref } from '../lib/prefs';
 import { navigate } from '../lib/router';
+import { installApp, isIosSafari, usePwa } from '../lib/pwa';
 import { currentTheme, setTheme, subscribeTheme, type Theme } from '../lib/theme';
 import { version } from '../../../package.json'; // a named import: the rest of package.json is left out of the build
 
@@ -70,6 +71,29 @@ function Segmented<T extends string>({
       ))}
     </div>
   );
+}
+
+// The install row (DEV-45, board 11): a button when the browser offers installation, a pill once installed, one line of how-to on
+// Safari for iPhone and iPad, and no row at all when the browser cannot install. The explanation is a tooltip, not a hint line.
+function InstallRow() {
+  const { canInstall, installed } = usePwa();
+  if (installed)
+    return (
+      <Row label={t('pwa.installed.title')} id="pwa-installed">
+        <span className="inline-flex h-[22px] items-center rounded-full bg-status-stable-subtle px-2 text-xs font-semibold text-status-stable-text">{t('pwa.installed.badge')}</span>
+      </Row>
+    );
+  if (canInstall)
+    return (
+      <Row label={t('pwa.install.title')} id="pwa-install" title={t('pwa.install.tip')}>
+        <button type="button" className={`${secondaryButton} h-9 text-sm`} onClick={() => void installApp()}>
+          <Download size={14} aria-hidden="true" />
+          {t('pwa.install.action')}
+        </button>
+      </Row>
+    );
+  if (isIosSafari(navigator.userAgent, navigator.maxTouchPoints)) return <p className="m-0 text-sm">{t('pwa.install.ios')}</p>;
+  return null;
 }
 
 // Board 10, state 1: one 720px column of boxed sections. Choices save the moment they change.
@@ -183,6 +207,7 @@ export function Settings() {
 
       <Section title={t('settings.about.title')}>
         <div className="text-sm font-semibold">{t('settings.about.version', { version })}</div>
+        <InstallRow />
         <ul className="m-0 flex list-none flex-wrap gap-x-5 gap-y-2 p-0 text-sm">
           {LINKS.map((l) => (
             <li key={l.key}>
