@@ -2,6 +2,7 @@ import { cpSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'n
 import { createServer, type Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type Page } from '@playwright/test';
 import { writePwaFiles } from '../scripts/pwa-build';
 import { addFiles, openApp, sampleFile, trySample } from './helpers';
@@ -117,6 +118,9 @@ test('an update: the toast appears with Reload, the open page keeps running buil
     const toast = page.getByText('A new version of FlakeLens is ready. Reload to use it.');
     await expect(toast).toBeVisible();
     await expect(toast).toBeVisible({ timeout: 100 }); // no timer: it stays
+    // the update toast, scanned with axe (DEV-46): serious and critical findings fail
+    const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+    expect(axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => v.id)).toEqual([]);
     expect(await page.evaluate(() => (window as { __build?: string }).__build)).toBe('A'); // the open page was not swapped
     expect(await page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => !!r!.waiting))).toBe(true);
     expect(await cacheNames(page)).toHaveLength(2); // the new build is stored, the old one still serves

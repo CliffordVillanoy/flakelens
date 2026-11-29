@@ -211,6 +211,23 @@ for (const theme of ['dark', 'light'] as const) {
       await scan(page, theme, '23-toast-undo');
     });
 
+    // DEV-46: the install row in its three states (the browser offers installation, installed, Safari on iPhone) and the
+    // offline-ready toast that the first visit shows. The update toast is scanned in e2e/pwa.spec.ts, where a second build exists.
+    test('Settings install row and the offline-ready toast', async ({ page }) => {
+      await openApp(page, theme);
+      const offline = page.getByText('FlakeLens now works offline.');
+      await expect(offline).toBeVisible({ timeout: 15_000 }); // the worker installed on this first visit
+      await scan(page, theme, '35-toast-offline-ready');
+      await page.evaluate(() => (window.location.hash = '#/settings'));
+      await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
+      await page.evaluate(() => window.dispatchEvent(Object.assign(new Event('beforeinstallprompt', { cancelable: true }), { prompt: async () => {} })));
+      await expect(page.getByRole('button', { name: 'Install app' })).toBeVisible();
+      await scan(page, theme, '36-settings-install');
+      await page.evaluate(() => window.dispatchEvent(new Event('appinstalled')));
+      await expect(page.getByText('FlakeLens is installed')).toBeVisible();
+      await scan(page, theme, '37-settings-installed');
+    });
+
     test('Leave-sample dialog and storage warning', async ({ page }) => {
       await page.addInitScript(() => {
         Object.defineProperty(window, 'indexedDB', {
