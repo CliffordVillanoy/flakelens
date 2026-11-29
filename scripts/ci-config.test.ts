@@ -19,11 +19,11 @@ it('Dependabot updates npm and github-actions weekly, grouped, with a small PR l
   expect(d).not.toMatch(/claude/i);
 });
 
-it('the CI check job audits runtime dependencies right after npm ci', () => {
+it('the CI check job audits runtime dependencies right after npm ci --ignore-scripts', () => {
   const ci = read('.github/workflows/ci.yml');
   const check = ci.slice(ci.indexOf('\n  check:'), ci.indexOf('\n  e2e:'));
   const steps = [...check.matchAll(/- run: (.+)/g)].map((m) => m[1]);
-  expect(steps.slice(0, 2)).toEqual(['npm ci', 'npm audit --omit=dev --audit-level=high']);
+  expect(steps.slice(0, 2)).toEqual(['npm ci --ignore-scripts', 'npm audit --omit=dev --audit-level=high']);
   expect(check).toMatch(/timeout-minutes: 10/);
 });
 
@@ -85,7 +85,7 @@ describe('pages.yml: build and deploy are separate jobs', () => {
 
   it('build installs, builds and uploads the artifact, with read-only access', () => {
     const b = job('build');
-    expect(b).toMatch(/- run: npm ci\n\s+- run: npm run build/);
+    expect(b).toMatch(/- run: npm ci --ignore-scripts\n\s+- run: npm run build/);
     expect(b).toMatch(/actions\/upload-pages-artifact@/);
     expect(b).not.toMatch(/deploy-pages/);
     expect(b).not.toMatch(/pages: write|id-token: write/);
@@ -141,5 +141,22 @@ describe('ci.yml e2e report upload', () => {
       expect(w, f).not.toMatch(/pull_request_target/);
       expect(w, f).not.toMatch(/secrets\./);
     }
+  });
+});
+
+// DEV-55 (SC-5): no workflow leaves the repository token in .git/config for later steps, and installs run no package scripts.
+describe('workflow hardening', () => {
+  const files = readdirSync('.github/workflows').map((f) => [f, read(`.github/workflows/${f}`)] as const);
+
+  it('every checkout sets persist-credentials: false', () => {
+    for (const [f, w] of files) {
+      const checkouts = [...w.matchAll(/- uses: actions\/checkout@[0-9a-f]{40}[^\n]*\n(\s+with:\n(?:\s+[^\n]+\n)*)?/g)];
+      expect(checkouts.length, f).toBeGreaterThan(0);
+      for (const m of checkouts) expect(m[0], f).toMatch(/persist-credentials: false/);
+    }
+  });
+
+  it('every npm ci runs with --ignore-scripts', () => {
+    for (const [f, w] of files) for (const m of w.matchAll(/run: (npm ci[^\n]*)/g)) expect(m[1], f).toBe('npm ci --ignore-scripts');
   });
 });
