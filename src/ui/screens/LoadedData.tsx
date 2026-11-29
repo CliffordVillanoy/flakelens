@@ -10,7 +10,7 @@ import { RemoveFileDialog } from '../components/RemoveFileDialog';
 import { CommitField } from '../components/CommitField';
 import { ClearDataDialog } from '../components/ClearDataDialog';
 import { DownloadList } from '../components/DownloadList';
-import { toast, toastUndo } from '../components/Toasts';
+import { dropUndoToasts, toast, toastUndo } from '../components/Toasts';
 import { dangerButton, linkButton, secondaryButton } from '../components/buttons';
 import { navigate } from '../lib/router';
 import { cleanText } from '../lib/safeText';
@@ -76,6 +76,7 @@ export function LoadedData({ onExitSample }: { onExitSample: () => void }) {
   const clear = async () => {
     setConfirming(false);
     await useStore.getState().clearAll();
+    dropUndoToasts();
     navigate('#/');
     toast(t('clear.done'));
   };
@@ -88,7 +89,7 @@ export function LoadedData({ onExitSample }: { onExitSample: () => void }) {
     if (!gone) return;
     if (gone.last) navigate('#/');
     toastUndo(t(gone.last ? 'toast.fileRemoved.last' : 'toast.fileRemoved', { file: cleanText(gone.fileName) }), () => {
-      void useStore.getState().restoreRemoved(gone).then(() => toast(t('toast.fileRestored', { file: cleanText(gone.fileName) })));
+      void useStore.getState().restoreRemoved(gone).then((restored) => restored && toast(t('toast.fileRestored', { file: cleanText(gone.fileName) })));
     });
   };
 

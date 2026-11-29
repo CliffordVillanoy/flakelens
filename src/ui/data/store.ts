@@ -26,6 +26,7 @@ export interface RemovedFile {
   result: ImportResult;
   index: number;
   last: boolean; // it was the only file: removing it emptied the app
+  epoch: number; // the clear-all count when it was removed: after a Clear all data it cannot be put back
 }
 export interface LastImport extends ImportSummary {
   newRuns: number;
@@ -46,7 +47,8 @@ interface State {
   dismissBanner(kind: 'skipped' | 'off'): void;
   setCommitLabel(importId: string, label: string): Promise<'saved' | 'failed' | 'readonly'>;
   removeImport(importId: string): Promise<RemovedFile | null>;
-  restoreRemoved(removed: RemovedFile): Promise<void>;
+  /** Puts a removed file back; false when it could not be (Clear all data came in between, or it is already there). */
+  restoreRemoved(removed: RemovedFile): Promise<boolean>;
   restore(): Promise<void>;
   importFiles(files: File[], commitLabels?: Record<string, string>): Promise<void>;
   cancelImport(): void;
@@ -61,6 +63,7 @@ const withData = (mode: Mode, dataset: Dataset) => ({ mode, dataset, ranked: ran
 const empty = () => withData('empty', emptyDataset());
 
 const STORAGE_OPEN_MS = 3_000;
+let clears = 0; // how many times Clear all data ran, so an Undo from before one is refused
 let controller: AbortController | null = null;
 let inflight: Promise<void> | null = null; // the running import, so Clear all data can wait for it to stop
 
@@ -114,15 +117,16 @@ export const useStore = create<State>()((set, get) => ({
         set({ storage: 'failed' });
       }
     }
-    return { fileName: slice.result.record.fileName, result: slice.result, index: slice.index, last: dataset.imports.length === 1 };
+    return { fileName: slice.result.record.fileName, result: slice.result, index: slice.index, last: dataset.imports.length === 1, epoch: clears };
   },
 
   async restoreRemoved(removed) {
+    if (removed.epoch !== clears) return false; // Clear all data ran after the removal: that data must stay gone
     const { dataset, storage } = get();
     const next = restoreImport(dataset, removed.result, removed.index);
-    if (next === dataset) return;
+    if (next === dataset) return false;
     set(withData('user', next));
-    if (storage !== 'ok') return;
+    if (storage !== 'ok') return true;
     try {
       // Stored rows hold the file as parsed, without the label; the label is saved beside it.
       const label = removed.result.record.commitLabel;
@@ -132,6 +136,7 @@ export const useStore = create<State>()((set, get) => ({
     } catch {
       set({ storage: 'failed' });
     }
+    return true;
   },
 
   async restore() {
@@ -208,6 +213,7 @@ export const useStore = create<State>()((set, get) => ({
   },
 
   async clearAll() {
+    clears++; // a removal from before this point can no longer be undone
     if (controller) {
       controller.abort(new DOMException('Data cleared', 'AbortError')); // a running import must not bring the data back
       await inflight;

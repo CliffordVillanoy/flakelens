@@ -132,3 +132,21 @@ it('suggests a close word from test and file names for a misspelt search', () =>
   expect(suggestSearch(rows, 'zzzzzzzz')).toBeNull();
   expect(suggestSearch(rows, 'ab')).toBeNull(); // too short to guess
 });
+
+// DEV-46 review M-2: the not-imported lists mask secrets like the other exports do.
+it('the not-imported CSV and JSON mask a token in the test name, the run and the file name', () => {
+  const token = ['gh', 'p_'].join('') + 'a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8';
+  const rec = {
+    importId: 'i',
+    fileName: `report-${token}.json`,
+    importedAt: 'x',
+    result: 'partial' as const,
+    counts: { found: 2, imported: 1, notImported: 1 },
+    notices: [{ code: 'import.partial.noStatus' as const, severity: 'warning' as const, params: { count: 1, test: `login ${token}`, run: `run-${token}` } }],
+    runIds: [],
+  };
+  for (const out of [notImportedCsv([rec]), notImportedJson([rec])]) {
+    expect(out).not.toContain(token.slice(0, 10));
+    expect(out).toContain('[redacted]');
+  }
+});

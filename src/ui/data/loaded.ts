@@ -2,6 +2,7 @@
 import type { Dataset, ImportOutcome, ImportRecord, Notice } from '@/engine/types';
 import { orderRuns } from '@/engine/view';
 import { t, type CopyKey } from '../copy';
+import { redactSecrets } from '@/engine/group/normalize';
 import { cleanText, toCsv } from '../lib/safeText';
 import type { Row } from './selectors';
 
@@ -95,6 +96,9 @@ export interface NotImportedRow {
   count: number;
 }
 
+// The not-imported lists leave the page like the other exports do, so secrets are masked here too (DEV-46 review M-2).
+const text = (s: string) => redactSecrets(cleanText(s));
+
 const NOT_IMPORTED_CODES: Notice['code'][] = ['import.partial.noStatus', 'import.partial.noName'];
 
 /** One row per notice about results that were left out; `count` says how many results the row stands for. */
@@ -103,11 +107,11 @@ export function notImportedRows(records: ImportRecord[]): NotImportedRow[] {
     r.notices
       .filter((n) => NOT_IMPORTED_CODES.includes(n.code))
       .map((n) => ({
-        file: cleanText(r.fileName),
-        reason: cleanText(noticeText(n)),
-        test: cleanText(String(n.params.test ?? '')),
-        run: cleanText(String(n.params.run ?? '')),
-        position: cleanText(String(n.params.pos ?? '')),
+        file: text(r.fileName),
+        reason: text(noticeText(n)),
+        test: text(String(n.params.test ?? '')),
+        run: text(String(n.params.run ?? '')),
+        position: text(String(n.params.pos ?? '')),
         count: Number(n.params.count ?? 1),
       })),
   );
