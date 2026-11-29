@@ -47,7 +47,7 @@ export const toast = (text: string, closeMs?: number) => useToasts.getState().pu
 /** Closes every toast at once (the pages never need it; tests do, because the store outlives a render). */
 export const clearToasts = () => useToasts.setState({ items: [] });
 
-export const toastSticky = (text: string, primary: Action, secondary?: Action) => useToasts.getState().push(text, 'sticky', undefined, primary, { secondary });
+export const toastSticky = (text: string, primary: Action | undefined, secondary?: Action) => useToasts.getState().push(text, 'sticky', undefined, primary, { secondary });
 /** Error toast: role alert, stays until dismissed. It may carry one action (for example "Download .md" when a copy is blocked). */
 export const toastError = (text: string, action?: { label: string; run: () => void }) => useToasts.getState().push(text, 'error', undefined, action);
 

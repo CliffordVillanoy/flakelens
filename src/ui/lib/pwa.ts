@@ -33,7 +33,9 @@ function announceUpdate(waiting: ServiceWorker, sw: ServiceWorkerContainer, hook
     );
     waiting.postMessage({ type: 'SKIP_WAITING' });
   };
-  toastSticky(t(loses ? 'pwa.update.storageOff' : 'pwa.update'), { label: t('pwa.updateAction'), run: apply }, loses ? { label: t('pwa.updateAction.anyway'), run: apply } : undefined);
+  // Results would be lost: only the careful button, in the secondary style. Otherwise Reload is the primary button.
+  if (loses) toastSticky(t('pwa.update.storageOff'), undefined, { label: t('pwa.updateAction.anyway'), run: apply });
+  else toastSticky(t('pwa.update'), { label: t('pwa.updateAction'), run: apply });
 }
 
 /** Watches a registration: a worker that waits shows the update toast; the very first worker shows "works offline" once. */

@@ -74,6 +74,7 @@ it('a new worker that waits shows the update toast, and does not skip waiting by
   expect(screen.getByText('A new version of FlakeLens is ready. Reload to use it.')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Reload' })).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Reload anyway' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Reload' }).className).toContain('bg-primary'); // the normal toast keeps Reload as the primary button
   expect(waiting.postMessage).not.toHaveBeenCalled(); // no skipWaiting mid-session
 });
 
@@ -119,7 +120,25 @@ it('with storage off and data loaded the toast says the data will go, and adds R
   useStore.setState({ mode: 'user', storage: 'off' });
   act(() => watchRegistration(registration({ waiting: worker('installed') }) as never, container({}) as never, noReload));
   expect(screen.getByText("A new version is ready. Reloading clears your results because this browser isn't saving them.")).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Reload anyway' })).toBeInTheDocument();
+  // only the careful choice: no plain Reload, and Reload anyway in the secondary style (this action can lose data)
+  expect(screen.queryByRole('button', { name: /^Reload$/ })).toBeNull();
+  const anyway = screen.getByRole('button', { name: 'Reload anyway' });
+  expect(anyway.className).not.toContain('bg-primary');
+  expect(screen.getByRole('button', { name: 'Dismiss' })).toBeInTheDocument();
+});
+
+it('Reload anyway takes the same two steps as Reload: ask the worker, reload the page only when it took over', () => {
+  render(<Toasts />);
+  useStore.setState({ mode: 'user', storage: 'off' });
+  const waiting = worker('installed');
+  const sw = container({});
+  const doReload = vi.fn();
+  act(() => watchRegistration(registration({ waiting }) as never, sw as never, { reload: doReload }));
+  fireEvent.click(screen.getByRole('button', { name: 'Reload anyway' }));
+  expect(waiting.postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' });
+  expect(doReload).not.toHaveBeenCalled();
+  act(() => void sw.dispatchEvent(new Event('controllerchange')));
+  expect(doReload).toHaveBeenCalledTimes(1);
 });
 
 it('storage off but nothing loaded, sample data only, or stored data: the plain toast', () => {
