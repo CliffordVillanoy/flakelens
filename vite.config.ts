@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
-import { pwaPlugin } from './scripts/pwa-build';
+import { pwaPlugin } from './scripts/pwa-build.ts';
 
 // Strict CSP in the built page only: the dev server needs an inline script for React fast refresh.
 const CSP =

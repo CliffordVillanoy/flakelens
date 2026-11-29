@@ -34,7 +34,7 @@ export const cacheName = (files: [string, string][]) => PREFIX + sha256(JSON.str
 
 /** The worker source: the template with the cache name and the file list put in. */
 export function renderWorker(template: string, cache: string, files: [string, string][]): string {
-  return template.replace("'__CACHE__'", () => JSON.stringify(cache).replace(/"/g, "'")).replace('__FILES__', () => JSON.stringify(files));
+  return template.replace("'__CACHE__'", () => JSON.stringify(cache).replace(/"/g, "'")).replace('const FILES = __FILES__;', () => `const FILES = ${JSON.stringify(files)};`);
 }
 
 export function webManifest() {

@@ -56,7 +56,7 @@ export function watchRegistration(reg: ServiceWorkerRegistration, sw: ServiceWor
 export function startPwa() {
   if (import.meta.env.DEV || !('serviceWorker' in navigator)) return;
   void navigator.serviceWorker
-    .register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL })
+    .register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL, updateViaCache: 'none' })
     .then((reg) => watchRegistration(reg, navigator.serviceWorker))
     .catch(() => {}); // no worker: the app works online as before
 }

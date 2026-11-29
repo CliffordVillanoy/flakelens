@@ -31,7 +31,8 @@ it('the worker and the manifest are written next to index.html, with the build h
   const sw = readFileSync(join(dir, 'sw.js'), 'utf8');
   const name = cacheName(listBuildFiles(dir));
   expect(sw).toContain(`'${name}'`);
-  expect(sw).not.toMatch(/__CACHE__|__FILES__/);
+  expect(sw).not.toContain("'__CACHE__'");
+  expect(sw).not.toContain('= __FILES__');
   expect(sw).toContain('assets/index-AAA.js');
   expect(existsSync(join(dir, 'manifest.webmanifest'))).toBe(true);
   expect(sw).not.toContain('index-AAA.js.map'); // maps are not precached
