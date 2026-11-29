@@ -97,3 +97,21 @@ Known limits
 - Secret masking is pattern based: it does not catch a secret written as a sentence.
 - Each update downloads the whole app again (about 2 MB).
 - Not yet tested on real Safari or Firefox; screen reader pass pending.
+
+## 8. Browsers (Firefox, WebKit): NOT run; static risk check only
+
+The owner said (through the Dev Ops chat) that nothing is to be downloaded for now, so Firefox and WebKit were not installed and the smoke flow ran on Chromium only. The playwright.config.ts projects are unchanged. A CI job for the extra browsers would add two installs (about 150 to 200 MB of browsers per run, so cache them) and roughly the e2e time again for each browser (the suite takes about 1 minute on Chromium): Dev Ops decides.
+
+What I found by reading the code, for Safari and Firefox:
+
+| Area | Finding | Risk |
+|---|---|---|
+| Downloads | `downloadFile` uses a Blob URL and an `<a download>` click and revokes the URL after 1 s (written for Safari). | Low |
+| Copy Markdown (Report) | `copy()` awaits `freshMarkdown()` (cause classification) before `navigator.clipboard.writeText`. Safari only allows the clipboard write inside the click's own task, so after an await it can refuse; the app then shows the "Couldn't copy" alert with a Download .md button, so nothing is lost. A fix: write a `ClipboardItem` holding a promise, or build the Markdown first. | Important for Safari users (degrades to the alert), Minor overall |
+| Dialogs | Native `<dialog>` with `showModal()` (Safari 15.4+, Firefox 98+). | Low |
+| Regex lookbehind | `normalize.ts` and `safeText.ts` use lookbehind (Safari 16.4+, March 2023). A literal in `safeText.ts` is parsed at load: on an older Safari the page would not start. | Low (old Safari only); decide a supported-browser line for the README |
+| IndexedDB | Dexie over IndexedDB. Safari removes script-written storage (IndexedDB, localStorage, Cache) after 7 days of no use on a site that is not installed to the home screen, so stored runs can disappear; the app handles an empty store, but the README should say so. Private windows: storage may be off, which the app already reports. | Medium (data expectation), no code bug |
+| Service worker | Not available in Firefox private windows; `startPwa` ignores a failed registration, so the app runs online as before. Safari on iPhone installs via Share, covered by the Settings line. | Low |
+| Module worker | The parser runs in a module worker (Safari 15+, Firefox 114+). | Low |
+
+Not tested at all: real iOS Safari (install flow, 7-day eviction), real Firefox and WebKit engines.
