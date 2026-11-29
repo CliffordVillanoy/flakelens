@@ -145,6 +145,26 @@ test('a corrupt stored row never blocks Start; the warning shows and Clear all d
   await openApp(page);
   await addFiles(page, [sampleFile('run-00.json')]);
   await expect(page.locator('.ranked-row').first()).toBeVisible();
+  // The ranking shows from memory first; the import is written to IndexedDB a moment later. Wait for the stored row before adding the
+  // corrupt one and reloading, or a slow machine reloads before the valid row exists (the flake DEV-46 looked for).
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          new Promise<number>((resolve) => {
+            const open = indexedDB.open('flakelens');
+            open.onerror = () => resolve(0);
+            open.onsuccess = () => {
+              const db = open.result;
+              if (!db.objectStoreNames.contains('imports')) return (db.close(), resolve(0));
+              const count = db.transaction('imports', 'readonly').objectStore('imports').count();
+              count.onsuccess = () => (db.close(), resolve(count.result));
+              count.onerror = () => (db.close(), resolve(0));
+            };
+          }),
+      ),
+    )
+    .toBeGreaterThan(0);
   await page.evaluate(
     () =>
       new Promise<void>((resolve, reject) => {
