@@ -347,6 +347,12 @@ FlakeLens follows an incremental development approach, prioritizing test reliabi
 
 Additional enhancements will be prioritized based on development progress, technical feasibility, and user feedback.
 
+## Supported Browsers
+
+FlakeLens is tested on Chromium browsers such as Chrome and Edge. Firefox and Safari should work but are not tested yet. Safari needs version 16.4 or newer.
+
+Safari may clear stored runs after about 7 days without use. If that happens, import your files again.
+
 ## Troubleshooting
 
 Update not showing? Close all FlakeLens tabs and windows, then open it again. The new version starts on the next fresh open.

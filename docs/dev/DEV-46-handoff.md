@@ -93,6 +93,8 @@ Safer
 - Everything FlakeLens stores in the browser is prefixed `flakelens`; Clear all data also removes the app's own caches.
 
 Known limits
+- Safari: Copy Markdown on the Report page may be refused by Safari (the copy waits for the cause analysis first, and Safari only allows a clipboard write straight after the click). FlakeLens then shows "Couldn't copy" with a Download .md button, so nothing is lost. Deferred Minor: a fix (write a ClipboardItem that holds a promise) cannot be tested on real Safari here and could break Copy in Chrome.
+- Safari may clear stored runs after about 7 days without use; import the files again.
 - Detection was checked on the flake lab only; a check on real CI history is still open.
 - Secret masking is pattern based: it does not catch a secret written as a sentence.
 - Each update downloads the whole app again (about 2 MB).
@@ -115,3 +117,10 @@ What I found by reading the code, for Safari and Firefox:
 | Module worker | The parser runs in a module worker (Safari 15+, Firefox 114+). | Low |
 
 Not tested at all: real iOS Safari (install flow, 7-day eviction), real Firefox and WebKit engines.
+
+## 9. Deferred Minor findings
+
+1. Safari clipboard in Report Copy Markdown (failure mode in section 8 and in the release notes); not fixed by decision of planning (2026-11-29).
+2. Extra browsers in CI: not done. Cost estimate for a later decision: two browser installs (about 150 to 200 MB, cache them) and about 1 extra minute of e2e per browser.
+3. Update downloads the whole app again (about 2 MB) on every deploy.
+4. Scan gaps in axe (section 4).
