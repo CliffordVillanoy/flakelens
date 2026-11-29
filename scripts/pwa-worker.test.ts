@@ -14,17 +14,17 @@ const BUILD: Record<string, string> = { 'index.html': '<html>app</html>', 'asset
 const files = Object.entries(BUILD).map(([p, body]) => [p, sha(body)] as [string, string]);
 
 type Listener = (e: Record<string, unknown>) => void;
-function boot(opts: { network?: Record<string, string>; filesList?: [string, string][]; cacheNames?: string[] } = {}) {
+function boot(opts: { network?: Record<string, string>; filesList?: [string, string][]; cacheNames?: string[]; redirected?: string[]; compressed?: boolean } = {}) {
   const network = { ...BUILD, ...opts.network };
   const stores = new Map<string, Map<string, string>>((opts.cacheNames ?? []).map((n) => [n, new Map()]));
   const fetched: { url: string; cache?: string }[] = [];
   const listeners: Record<string, Listener> = {};
-  const calls = { skipWaiting: 0, claim: 0, put: [] as string[] };
+  const calls = { skipWaiting: 0, claim: 0, put: [] as string[], putRedirected: [] as boolean[], putHeaders: [] as [string | null, string | null][] };
   const cacheApi = {
     open: async (name: string) => {
       const m = stores.get(name) ?? new Map<string, string>();
       stores.set(name, m);
-      return { put: async (url: string, res: Response) => void (calls.put.push(`${name}:${url}`), m.set(url, await res.text())) };
+      return { put: async (url: string, res: Response) => void (calls.put.push(`${name}:${url}`), calls.putRedirected.push(res.redirected), calls.putHeaders.push([res.headers.get('content-encoding'), res.headers.get('content-length')]), m.set(url, await res.text())) };
     },
     keys: async () => [...stores.keys()],
     delete: async (name: string) => stores.delete(name),
@@ -47,11 +47,15 @@ function boot(opts: { network?: Record<string, string>; filesList?: [string, str
       const url = typeof req === 'string' ? req : req.url;
       fetched.push({ url, cache: typeof req === 'string' ? undefined : req.cache });
       const rel = url.replace(SCOPE, '');
-      return rel in network ? new Response(network[rel]) : new Response('nope', { status: 404 });
+      if (!(rel in network)) return new Response('nope', { status: 404 });
+      const res = new Response(network[rel], opts.compressed ? { headers: { 'content-encoding': 'br', 'content-length': '42' } } : undefined);
+      if (opts.redirected?.includes(rel)) Object.defineProperty(res, 'redirected', { value: true }); // as a host that answers 308 gives it
+      return res;
     },
     crypto: { subtle: { digest: async (_: string, buf: ArrayBuffer) => Uint8Array.from(Buffer.from(createHash('sha256').update(Buffer.from(buf)).digest('hex'), 'hex')).buffer } },
     Request,
     Response,
+    Headers,
     URL,
     Promise,
     Uint8Array,
@@ -129,6 +133,27 @@ async function installed() {
   await Promise.all(w.waits);
   return w;
 }
+
+it('stores plain copies, never a redirected response: a browser refuses those for a page load (Cloudflare answers /index.html with a 308)', async () => {
+  const w = boot({ redirected: ['index.html'] });
+  w.dispatch('install');
+  await Promise.all(w.waits);
+  expect(w.calls.put.length).toBeGreaterThan(0);
+  expect(w.calls.putRedirected.every((r) => r === false)).toBe(true);
+  expect(w.calls.put.some((p) => p.endsWith('/flakelens/'))).toBe(true); // the page at the scope root is stored too
+  const [nav] = w.dispatch('fetch', { request: req(SCOPE + 'whatever', { mode: 'navigate' }) });
+  const res = await nav!;
+  expect(res.redirected).toBe(false);
+  expect(await res.text()).toBe(BUILD['index.html']);
+});
+
+it('stored copies carry no content-encoding or content-length: the body is already decoded (a compressing host sends them)', async () => {
+  const w = boot({ compressed: true });
+  w.dispatch('install');
+  await Promise.all(w.waits);
+  expect(w.calls.putHeaders.length).toBeGreaterThan(0);
+  expect(w.calls.putHeaders.every(([enc, len]) => enc === null && len === null)).toBe(true);
+});
 
 it('serves a build file from the build cache, and a navigation from the cached index.html (the offline page: no user data)', async () => {
   const w = await installed();
