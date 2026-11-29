@@ -11,6 +11,7 @@ import { t } from './copy';
 import { Tests } from './screens/Tests';
 import { ShortcutsSheet } from './components/ShortcutsSheet';
 import { StorageBanner } from './components/StorageBanner';
+import { ChunkErrorBoundary } from './components/ChunkErrorBoundary';
 import { Toasts } from './components/Toasts';
 
 // Info notices (no commit info) do not count: only a warning or an error asks the person to look.
@@ -21,7 +22,8 @@ const Groups = lazy(() => import('./screens/Groups').then((m) => ({ default: m.G
 const Report = lazy(() => import('./screens/Report').then((m) => ({ default: m.Report })));
 const Settings = lazy(() => import('./screens/Settings').then((m) => ({ default: m.Settings })));
 
-const needsLook = (rec?: ImportRecord) => !!rec?.notices.some((n) => n.severity === 'warning' || n.severity === 'error');
+const needsLook = (rec?: ImportRecord) =>
+  !!rec?.notices.some((n) => n.severity === 'warning' || n.severity === 'error');
 const HEADER_MODE = { empty: 'none', sample: 'sample', user: 'own' } as const satisfies Record<string, DataMode>;
 
 export function App() {
@@ -32,7 +34,10 @@ export function App() {
   const picker = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    void useStore.getState().restore().then(() => setReady(true));
+    void useStore
+      .getState()
+      .restore()
+      .then(() => setReady(true));
   }, []);
   // With data loaded, Start is skipped (IA F5); without data, every route shows Start.
   useEffect(() => {
@@ -42,7 +47,8 @@ export function App() {
   const runImport = async (files: File[]) => {
     await useStore.getState().importFiles(files);
     // On Loaded data the progress and the result show right there; elsewhere a good import goes to Tests.
-    if (route.name !== 'data' && useStore.getState().lastImport?.records.some((r) => r.result !== 'failed')) navigate('#/tests');
+    if (route.name !== 'data' && useStore.getState().lastImport?.records.some((r) => r.result !== 'failed'))
+      navigate('#/tests');
   };
   // In sample mode, confirm first: the user's files replace the sample (board 2, state D).
   const onFiles = (files: File[]) => {
@@ -57,7 +63,8 @@ export function App() {
   };
   // Dropping files anywhere on Tests also imports them.
   const dropAnywhere = {
-    onDragOver: (e: DragEvent) => s.mode !== 'empty' && [...e.dataTransfer.types].includes('Files') && e.preventDefault(),
+    onDragOver: (e: DragEvent) =>
+      s.mode !== 'empty' && [...e.dataTransfer.types].includes('Files') && e.preventDefault(),
     onDrop: (e: DragEvent) => {
       if (s.mode === 'empty') return;
       e.preventDefault();
@@ -73,11 +80,7 @@ export function App() {
     <div className="flex min-h-screen flex-col" {...dropAnywhere}>
       {s.mode !== 'empty' && route.name !== 'data' && route.name !== 'full' && route.name !== 'report' && (
         // A button, not a #link: hash links would change the route.
-        <button
-          type="button"
-          className="skip-link"
-          onClick={() => document.getElementById('results')?.focus()}
-        >
+        <button type="button" className="skip-link" onClick={() => document.getElementById('results')?.focus()}>
           {t('skip.results')}
         </button>
       )}
@@ -103,31 +106,33 @@ export function App() {
         }}
       />
       <main className="flex-1">
-        {route.name === 'report' ? (
-          <Suspense fallback={null}>
-            <Report query={route.query} onBrowse={openPicker} />
-          </Suspense>
-        ) : route.name === 'settings' ? (
-          <Suspense fallback={null}>
-            <Settings />
-          </Suspense>
-        ) : s.mode === 'empty' ? (
-          <Start onFiles={onFiles} onBrowse={openPicker} />
-        ) : route.name === 'groups' ? (
-          <Suspense fallback={null}>
-            <Groups />
-          </Suspense>
-        ) : route.name === 'full' ? (
-          <Suspense fallback={null}>
-            <FullTest testId={route.testId!} query={route.query} />
-          </Suspense>
-        ) : route.name === 'data' ? (
-          <Suspense fallback={null}>
-            <LoadedData onExitSample={exitSample} />
-          </Suspense>
-        ) : (
-          <Tests onFiles={onFiles} onBrowse={openPicker} onExitSample={exitSample} />
-        )}
+        <ChunkErrorBoundary resetKey={route.name}>
+          {route.name === 'report' ? (
+            <Suspense fallback={null}>
+              <Report query={route.query} onBrowse={openPicker} />
+            </Suspense>
+          ) : route.name === 'settings' ? (
+            <Suspense fallback={null}>
+              <Settings />
+            </Suspense>
+          ) : s.mode === 'empty' ? (
+            <Start onFiles={onFiles} onBrowse={openPicker} />
+          ) : route.name === 'groups' ? (
+            <Suspense fallback={null}>
+              <Groups />
+            </Suspense>
+          ) : route.name === 'full' ? (
+            <Suspense fallback={null}>
+              <FullTest testId={route.testId!} query={route.query} />
+            </Suspense>
+          ) : route.name === 'data' ? (
+            <Suspense fallback={null}>
+              <LoadedData onExitSample={exitSample} />
+            </Suspense>
+          ) : (
+            <Tests onFiles={onFiles} onBrowse={openPicker} onExitSample={exitSample} />
+          )}
+        </ChunkErrorBoundary>
       </main>
       <Toasts />
       <ShortcutsSheet />

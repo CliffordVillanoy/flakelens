@@ -4,7 +4,7 @@
 export const PRECACHE_PREFIX = 'flakelens-precache-';
 
 /** Every cache this app makes starts with this. Other projects on the same origin (a github.io user site) have their own caches: never touched. */
-export const APP_CACHE_PREFIX = 'flakelens-';
+const APP_CACHE_PREFIX = 'flakelens-';
 
 /** Clear all data: removes this app's caches that are not the build precache. The precache is public build output, the same for everyone. Unregisters nothing. */
 export async function clearUserCaches(cs: CacheStorage | undefined = typeof caches === 'undefined' ? undefined : caches): Promise<void> {
