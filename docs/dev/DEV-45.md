@@ -1,6 +1,6 @@
 # DEV-45: Installable offline app (PWA)
 
-**Status:** In progress (sent to dev chat 2026-11-29; security criterion 11 added)
+**Status:** Built locally, rebased on main 41468d1 (2026-11-29, branch `feat/dev-45-installable-app`, 4 commits 492a7d1, f6d66fd, 3b283b9, 3669166; dev chat reports vitest 1436, typecheck, lint, build, e2e 78 green and the e2e report passes scrub and verify; NO new dependency; not pushed). Still to come from the dev chat: the storage-off toast with only "Reload anyway" (UI/UX decision, crossed with the report) and the answer on how the hash list sits in the worker file. Script hashes: sw.template.js a9f4047d963d4b7e, pwa-build.ts f695cf5f2e64ebbc, scrub-report.ts 1cfebf8680c97688 and verify-report.ts 1858d53aeeb5ee06 unchanged. Clear-all-data rule: narrow (only flakelens-* caches except the current precache). Not checked: real iOS Safari, real install prompt, Firefox and WebKit (DEV-46).
 
 **Goal:** FlakeLens installs like an app and works offline after the first load, without ever serving mixed old and new files.
 

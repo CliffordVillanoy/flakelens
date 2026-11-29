@@ -21,7 +21,7 @@ export function setPref(key: string, value: unknown): void {
 
 // Settings the user chose on purpose. "Clear all data" keeps them: they are not data, and the shortcuts switch
 // is an accessibility setting that must not flip back on by surprise.
-const KEPT_ON_CLEAR = ['theme', 'density', 'shortcuts'];
+const KEPT_ON_CLEAR = ['theme', 'density', 'shortcuts', 'offlineReadyShown'];
 
 /** Removes every FlakeLens preference except the kept settings (column choice, dismissed tips, ...). */
 export function clearPrefs(keep: string[] = KEPT_ON_CLEAR): void {

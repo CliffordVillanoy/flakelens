@@ -343,6 +343,18 @@ export const catalog = {
   'toast.fileRemoved.last': '{file} removed. All results cleared.',
   'toast.fileRestored': '{file} restored. Rankings updated.',
   'toast.undo': 'Undo',
+  // Installable app (DEV-45; copy doc section 13). The install rows have no hints: the explanation is a tooltip (interim keys: pwa.install.tip, pwa.install.ios).
+  'pwa.update': 'A new version of FlakeLens is ready. Reload to use it.',
+  'pwa.updateAction': 'Reload',
+  'pwa.update.storageOff': "A new version is ready. Reloading clears your results because this browser isn't saving them.",
+  'pwa.updateAction.anyway': 'Reload anyway',
+  'pwa.offlineReady': 'FlakeLens now works offline.',
+  'pwa.install.title': 'Install FlakeLens',
+  'pwa.install.tip': 'Opens in its own window and works offline. Your data stays in this browser.', // interim: the old pwa.install.hint, now a tooltip
+  'pwa.install.action': 'Install app',
+  'pwa.installed.title': 'FlakeLens is installed',
+  'pwa.installed.badge': 'Installed',
+  'pwa.install.ios': 'On iPhone or iPad: Share, then Add to Home Screen', // interim: replaces pwa.install.ios.title and .hint
   // Failure groups and cause tips (DEV-38; copy doc section 14, shortened by the simplification pass: no lead sentence,
   // no "Showing n of N", no unknown note, no first-seen or run count in the meta line, "Evidence from the logs" is screen-reader only)
   'groups.tab': 'Groups',

@@ -668,18 +668,18 @@ Existing keys confirmed as they are: `storage.off`, `storage.fail`, `storage.ski
 |---|---|---|
 | `storage.skipped.action` | Clear all data | Button in the skipped banner. Opens the usual confirmation |
 | `pwa.update` | A new version of FlakeLens is ready. Reload to use it. | Toast, status role, no timer |
-| `pwa.updateAction` | Reload | Primary button in the toast |
-| `pwa.update.storageOff` | A new version is ready. Reloading clears your results because this browser isn't saving them. | Shown instead of `pwa.update` when storage is off and data is loaded |
-| `pwa.updateAction.anyway` | Reload anyway | Secondary button, only with `pwa.update.storageOff` |
+| `pwa.updateAction` | Reload | Primary button in the toast `pwa.update` |
+| `pwa.update.storageOff` | A new version is ready. Reloading clears your results because this browser isn't saving them. | Shown instead of `pwa.update` when storage is off and data is loaded. Its one action is `pwa.updateAction.anyway` (decided 2026-11-29: no second "Reload" button, both did the same) |
+| `pwa.updateAction.anyway` | Reload anyway | The only action button of `pwa.update.storageOff`, in the secondary style (never filled green: it can lose data). Dismiss stays |
 | `pwa.offlineReady` | FlakeLens now works offline. | Toast, closes itself after 8 s, shown once per install |
 | `pwa.install.title` | Install FlakeLens | Row in Settings, About |
-| `pwa.install.hint` | Opens in its own window and works offline. Your data stays in this browser. | |
+| `pwa.install.tip` | Opens in its own window and works offline. Your data stays in this browser. | Confirmed. Tooltip on the Settings install row, never a visible line (rule 8). Replaces `pwa.install.hint` |
 | `pwa.install.action` | Install app | Button, download icon |
 | `pwa.installed.title` | FlakeLens is installed | |
-| `pwa.installed.hint` | Open it from your apps or desktop. | |
 | `pwa.installed.badge` | Installed | Status pill |
-| `pwa.install.ios.title` | Install on iPhone or iPad | |
-| `pwa.install.ios.hint` | In Safari, choose Share, then Add to Home Screen. | No button |
+| `pwa.install.ios` | On iPhone or iPad: Share, then Add to Home Screen | Confirmed. ONE line, no button. Replaces `pwa.install.ios.title` and `.hint` |
+
+Retired in DEV-45: `pwa.install.hint`, `pwa.installed.hint`, `pwa.install.ios.title`, `pwa.install.ios.hint` (rule 8: no helper line under a label).
 
 ## 14. Failure groups, cause chips and cause tips (board 12, DEV-38)
 

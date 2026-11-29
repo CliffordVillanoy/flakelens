@@ -163,7 +163,7 @@ for (const theme of ['dark', 'light'] as const) {
       await scan(page, theme, '26-full-test');
 
       await page.getByRole('searchbox', { name: 'Search the log' }).fill('timeout');
-      await expect(page.getByRole('status').filter({ hasText: /of|No matches/ })).toBeVisible();
+      await expect(page.getByRole('status').filter({ hasText: /\d+ of \d+|No matches/ })).toBeVisible();
       await scan(page, theme, '27-full-test-search');
 
       await page.evaluate(() => (window.location.hash = '#/tests?q=shows heading'));

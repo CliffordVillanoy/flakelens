@@ -103,8 +103,8 @@ Written 2026-11-25. Build order is in "Build sequence from 2026-11-26" in the v1
 | [DEV-49](DEV-49.md) | CI collects the e2e JSON report on every run | CI/CD (Dev Ops) | none | Merged (PR #24) |
 | [DEV-50](DEV-50.md) | Harden the CI report scrub (allowlist, secrets, trusted runs) | CI/CD (Dev Ops) | DEV-49 | In progress |
 | [DEV-51](DEV-51.md) | Close the three secret-masking gaps (Basic auth, AWS and Stripe keys, evidence cut) | Backend (engine) | DEV-50 | Merged (PR #26) |
-| [DEV-52](DEV-52.md) | verify-report fails over-long fields | CI/CD script (small) | DEV-51 | To do |
-| [DEV-53](DEV-53.md) | Version number and v1 release | Release (Dev Ops) | criterion 1 none; release after DEV-46 | To do |
+| [DEV-52](DEV-52.md) | verify-report fails over-long fields | CI/CD script (small) | DEV-51 | Merged (PR #28) |
+| [DEV-53](DEV-53.md) | Version number and v1 release | Release (Dev Ops) | criterion 1 none; release after DEV-46 | Criterion 1 merged (PR #27) |
 
 ### Renumbering (2026-11-26)
 
