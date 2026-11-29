@@ -1,4 +1,4 @@
-/* global self, caches, fetch, crypto, Request, URL, __FILES__ */
+/* global self, caches, fetch, crypto, Request, Response, URL, __FILES__ */
 // FlakeLens service worker (DEV-45). The build (scripts/pwa-build.ts) fills in CACHE and FILES; nothing else is configurable.
 //
 // What it does: stores the app's own static build files once, checks each against the sha-256 the build wrote down, and serves
@@ -25,9 +25,13 @@ self.addEventListener('install', (event) => {
             // version stays in use and old and new files are never mixed.
             const res = await fetch(new Request(abs(rel), { cache: 'reload' }));
             if (!res.ok) throw new Error('missing ' + rel);
-            if (hex(await crypto.subtle.digest('SHA-256', await res.clone().arrayBuffer())) !== sha) throw new Error('altered ' + rel);
-            await cache.put(abs(rel), res.clone());
-            if (rel === 'index.html') await cache.put(abs(''), res); // the scope itself is the page
+            const body = await res.arrayBuffer();
+            if (hex(await crypto.subtle.digest('SHA-256', body)) !== sha) throw new Error('altered ' + rel);
+            // A plain copy, never the response itself: a host that redirects (Cloudflare answers /index.html with a 308 to /) gives a
+            // response marked "redirected", and a browser refuses to show such a response for a page load (ERR_FAILED).
+            const copy = () => new Response(body, { status: res.status, statusText: res.statusText, headers: res.headers });
+            await cache.put(abs(rel), copy());
+            if (rel === 'index.html') await cache.put(abs(''), copy()); // the scope itself is the page
           }),
         );
       } catch (err) {
