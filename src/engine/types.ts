@@ -9,6 +9,7 @@ export type NoticeCode =
   | 'import.partial.noName'
   | 'import.partial.badDuration'
   | 'import.partial.badDate'
+  | 'import.partial.textShortened'
   | 'import.dupeIds'
   | 'import.dupeRun'
   | 'import.noCommit'

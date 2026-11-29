@@ -1,6 +1,7 @@
 import { DEFAULT_CONFIG } from '../config';
 import { hashString } from '../hash';
 import type { Attempt, AttemptStatus, Failure, ImportResult, Notice, NoticeCode, Run, Test } from '../types';
+import { TEXT_CAPS, textCapper } from './caps';
 import { failedImport } from './failed';
 import { cleanCommit, cleanMeta } from './metadata';
 import type { ParseOptions } from './playwright';
@@ -85,6 +86,7 @@ function parse(text: string, opts: ParseOptions): ImportResult {
   const warn = (code: NoticeCode, params: Record<string, string | number>, location?: Notice['location']) =>
     notices.push({ code, severity: 'warning', params, ...(location ? { location } : {}) });
 
+  const caps = textCapper(); // DEV-54: imported text is cut at its cap, with one notice
   const tests: Test[] = [];
   const attempts: Attempt[] = [];
   const failures: Failure[] = [];
@@ -134,7 +136,7 @@ function parse(text: string, opts: ParseOptions): ImportResult {
 
   const handleCase = (el: XmlElement, path: string[]) => {
     position++;
-    const title = (el.attrs.name ?? '').trim();
+    const title = caps.cut((el.attrs.name ?? '').trim(), TEXT_CAPS.title);
     const classname = (el.attrs.classname ?? '').trim();
     const fileAttr = (el.attrs.file ?? '').trim();
 
@@ -153,8 +155,8 @@ function parse(text: string, opts: ParseOptions): ImportResult {
         seq.push({
           status: 'fail',
           ms: own ? seconds(child.attrs.time) : caseMs,
-          message: child.attrs.message ?? child.attrs.type ?? '',
-          stack: (trace ? trace.text : child.text).trim(),
+          message: caps.cut(child.attrs.message ?? child.attrs.type ?? '', TEXT_CAPS.text),
+          stack: caps.cut((trace ? trace.text : child.text).trim(), TEXT_CAPS.text),
           own,
         });
       } else if (child.name === 'skipped') skipped = true;
@@ -169,9 +171,9 @@ function parse(text: string, opts: ParseOptions): ImportResult {
     }
     if (caseMs === null) badDurations++;
 
-    const file = fileAttr || classname;
-    const base = path.filter((p) => p !== '' && p !== classname);
-    const suitePath = fileAttr && classname && classname !== fileAttr ? [...base, classname] : base;
+    const file = caps.cut(fileAttr || classname, TEXT_CAPS.file);
+    const base = path.filter((p) => p !== '' && p !== classname).map((p) => caps.cut(p, TEXT_CAPS.suite));
+    const suitePath = fileAttr && classname && classname !== fileAttr ? [...base, caps.cut(classname, TEXT_CAPS.suite)] : base;
     const testKey = hashString([file, ...suitePath, title].join(SEP));
     const baseId = hashString([file, ...suitePath, title, ''].join(SEP));
     let testId = baseId;
@@ -211,6 +213,7 @@ function parse(text: string, opts: ParseOptions): ImportResult {
   }
   if (badDurations > 0) warn('import.partial.badDuration', { count: badDurations });
   if (dupes > 0) warn('import.dupeIds', { count: dupes });
+  if (caps.shortened > 0) warn('import.partial.textShortened', { count: caps.shortened });
 
   const notImported = found.n - attempts.length;
   if (found.n > 0 && notImported / found.n > config.maxBadShare) return failedImport(opts, 'import.fail.tooBad');
