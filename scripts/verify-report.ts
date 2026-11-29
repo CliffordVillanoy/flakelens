@@ -38,12 +38,19 @@ const DRIVE_PATH = /(?<![A-Za-z0-9])[A-Za-z]:[\\/]/;
 const UNIX_PATH = /(?<![\w:.-])\/(?:home|Users|root|__w)\//;
 
 export interface Problem {
-  kind: 'size' | 'not-an-object' | 'unknown-top-level-key' | 'unknown-key' | 'forbidden-key' | 'email' | 'absolute-path' | 'secret-like';
+  kind: 'size' | 'not-an-object' | 'unknown-top-level-key' | 'unknown-key' | 'forbidden-key' | 'email' | 'absolute-path' | 'secret-like' | 'too-long';
   at: string; // a key path such as suites[0].specs[2].title, never the value
 }
 
+const short = (at: string) => (at.length > 200 ? `${at.slice(0, 200)}...` : at); // a key path can hold a very long key name
+
+// A string over TEXT_CAP is rejected, not cut: a cut would leave its tail unscanned, so a secret past the cap would pass (DEV-52).
 const textProblems = (s: string, key: string, at: string, out: Problem[]) => {
-  const t = s.length > TEXT_CAP ? s.slice(0, TEXT_CAP) : s;
+  if (s.length > TEXT_CAP) {
+    out.push({ kind: 'too-long', at: short(at) });
+    return;
+  }
+  const t = s;
   if (EMAIL.test(t)) out.push({ kind: 'email', at });
   if (DRIVE_PATH.test(t) || UNIX_PATH.test(t)) out.push({ kind: 'absolute-path', at });
   // Branch and subject are plain names: the same check the scrub used for them (no long-run masking).
@@ -69,7 +76,7 @@ export function verifyReport(report: Json, bytes: number): Problem[] {
         if (out.length >= MAX_PROBLEMS) break;
         const here = at === '$' ? k : `${at}.${k}`;
         if (FORBIDDEN_KEYS.has(k)) out.push({ kind: 'forbidden-key', at: here });
-        else if (!ALLOWED_KEYS.has(k) && !(at === '$' && !ALLOWED_TOP.includes(k))) out.push({ kind: 'unknown-key', at: here }); // top-level strangers are reported once, above
+        else if (!ALLOWED_KEYS.has(k) && !(at === '$' && !ALLOWED_TOP.includes(k))) out.push({ kind: 'unknown-key', at: short(here) }); // top-level strangers are reported once, above
         textProblems(k, '', here, out); // a key can carry an email or a path too
         stack.push({ value: v, at: here, key: k });
       }
