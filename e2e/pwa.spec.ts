@@ -130,3 +130,37 @@ test('an update: the toast appears with Reload, the open page keeps running buil
     await new Promise((r) => server.close(r));
   }
 });
+
+// A host that redirects /index.html to / (Cloudflare Pages does: a 308). The worker fetches index.html to store it; a response that
+// followed a redirect is marked "redirected", and a browser refuses to show such a response for a page load. The worker stores plain
+// copies, so the app still loads with the worker in control, online and offline. GitHub Pages does not redirect, so the other tests
+// never saw this (found on the live Cloudflare site, DEV-46).
+test('a host that redirects /index.html: the page still loads with the worker in control, online and offline', async ({ page, context }) => {
+  const dir = makeBuild('R');
+  const server: Server = createServer((req, res) => {
+    const p = decodeURIComponent((req.url ?? '/').split('?')[0]!).replace(/^\/flakelens\//, '');
+    if (p === 'index.html') return void res.writeHead(308, { location: '/flakelens/' }).end();
+    const file = path.join(dir, p === '' ? 'index.html' : p);
+    try {
+      if (!path.resolve(file).startsWith(path.resolve(dir))) throw new Error('outside');
+      res.writeHead(200, { 'content-type': TYPES[path.extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-cache' }).end(readFileSync(file));
+    } catch {
+      res.writeHead(404).end();
+    }
+  });
+  await new Promise<void>((r) => server.listen(0, r));
+  const url = `http://localhost:${(server.address() as { port: number }).port}/flakelens/`;
+  try {
+    await page.goto(url);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await registered(page); // reloads once the worker is active: this load is served by the worker
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    expect(await page.evaluate(() => (window as { __build?: string }).__build)).toBe('R');
+    await context.setOffline(true);
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await context.setOffline(false);
+  } finally {
+    await new Promise((r) => server.close(r));
+  }
+});
