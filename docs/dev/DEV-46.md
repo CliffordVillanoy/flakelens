@@ -16,7 +16,8 @@
 4. Browsers: the e2e smoke flow runs on Chromium, Firefox and WebKit (install the extra browsers under the D: drive cache); list differences; check downloads, dialogs and IndexedDB behaviour for Safari risks.
 5. Gate 3 checklist (spec 18): v1 done-when (works offline, accessibility pass done) and the real-data check published; list anything not met.
 6. Critical and Important findings are fixed with tests that failed first; Minor findings are listed as deferred.
-7. Release notes draft and the list of spec changes needed, handed to the Dev Ops chat. Version number, tag, merge and deploy are the Dev Ops chat's call.
+7. Troubleshooting line (security chat, 2026-11-29): add one line to the README or help (copy through UI/UX): if an update does not appear, close all FlakeLens tabs and reopen. Also verify on the live site that a real update across two deploys works (Dev Ops confirms on the next main deploy).
+8. Release notes draft and the list of spec changes needed, handed to the Dev Ops chat. Version number, tag, merge and deploy are the Dev Ops chat's call.
 
 **Details:**
 - Plan: `docs/superpowers/plans/2026-11-25-v1.md`. Needs first: DEV-28 to DEV-45.
@@ -36,3 +37,13 @@
 - Tests written first and seen failing, then passing.
 - `npx vitest run`, `npm run typecheck`, `npm run lint` and `npm run build` green; `npm run e2e` green when the app changes.
 - Committed on the branch named by the Dev Ops chat; development report sent to the planning chat.
+
+**Known items from the dev chat (2026-11-29), to review and fix or rule in DEV-46:**
+1. `src/ui/screens/Report.test.tsx`: 6 tests fail intermittently in a full `vitest run` under load (seen 3 times), pass alone and on rerun. Not diagnosed (timeout, first transform or async clipboard race). Fix the race without retries; CI retries (1) now hide such flakes, so check the job summary for flaky tests.
+2. e2e: the locator in `e2e/a11y.spec.ts` matched the PWA toast text and was fixed; check other loose `role=status` locators for collisions with the offline-ready toast.
+3. PWA: first visit is not controlled by the worker until a reload (no clients.claim, by design), so the "ready offline" toast can appear a moment before it is true; decide wording or timing with UI/UX. Not tested on real iOS Safari, Firefox, WebKit; the install prompt is covered only by event tests.
+4. PWA precache is 41 files, 1.95 MB per build, re-downloaded on every update; fine now, note it for the release notes.
+5. The e2e "corrupt stored row" flake in `e2e/import.spec.ts` (not from a recent ticket, undiagnosed).
+6. Masking limits (DEV-51) are accepted and documented; DEV-52 and the Info note on uncapped key paths.
+7. DEV-44 (real-data check) is held until CI has enough artifacts, including failing or retried runs; the README must say plainly that detection was checked on the flake lab only until then.
+8. CodeQL (owner enabled default setup 2026-11-29; languages javascript-typescript and actions, weekly plus on push and PR): open alert #1, js/identity-replacement, `src/engine/cause/classify.cut.test.ts` line 25: the test replaces the text with itself (a no-op in a test, no security impact). Fix: delete the `.replace(...)` call (the assertion is unchanged) in the DEV-46 fix pass, or dismiss the alert as "used in tests". Not a launch blocker. CodeQL is listed as an added control in the security review's status table.
