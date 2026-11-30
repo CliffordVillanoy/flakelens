@@ -1,6 +1,6 @@
 # DEV-55: CI hardening from the security scan, and an error-text artifact
 
-**Status:** To do (sent to Dev Ops 2026-11-29; from the security chat's full scan of origin/main 6992644: SC-5 and the throwaway PR request)
+**Status:** Done (2026-11-29). Criteria 1 and 2 merged (PR #31, main df1a1d4; persist-credentials: false on 3 checkouts, npm ci --ignore-scripts in 4 places, ci-config tests guard both). Criterion 3 done: throwaway PR #32 (run 46245079093, head b304774, red on purpose), scrub, verify and upload succeeded; artifact e2e-report-73-1 read by the security chat: CLEAN (email became [email], runner and Windows paths became [path], Basic credentials and api_key values became [redacted]; verifier clean); PR closed unmerged and branch deleted; the artifact is left to expire.
 
 **Goal:** Close the CI finding of the scan and exercise the CI scrub on a real failing artifact before the v1 release.
 
