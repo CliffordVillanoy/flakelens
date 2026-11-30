@@ -83,10 +83,10 @@ describe('pages.yml: build and deploy are separate jobs', () => {
     expect(job('deploy')).toMatch(/^ {4}needs: build$/m);
   });
 
-  it('build installs, builds and uploads the artifact, with read-only access', () => {
+  it('build uploads only the redirect stub folder (no install, no app build), with read-only access', () => {
     const b = job('build');
-    expect(b).toMatch(/- run: npm ci --ignore-scripts\n\s+- run: npm run build/);
-    expect(b).toMatch(/actions\/upload-pages-artifact@/);
+    expect(b).not.toMatch(/npm /);
+    expect(b).toMatch(/actions\/upload-pages-artifact@[^\n]*\n\s+with:\n\s+path: redirect-stub\n/);
     expect(b).not.toMatch(/deploy-pages/);
     expect(b).not.toMatch(/pages: write|id-token: write/);
   });
