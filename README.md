@@ -18,7 +18,7 @@ By analyzing multiple test runs, FlakeLens ranks unstable tests and separates **
 
 ## Try FlakeLens
 
-**[Launch Live Demo](https://cliffordvillanoy.github.io/flakelens/)**
+**[Launch Live Demo](https://flakelens.pages.dev/)**
 
 ### Getting Started
 
@@ -207,7 +207,7 @@ These checks provide automated coverage for the tested behavior but are not a co
 | Accessibility Testing | axe-core with Playwright |
 | Code Quality | ESLint, Prettier |
 | CI/CD | GitHub Actions |
-| Hosting | GitHub Pages |
+| Hosting | Cloudflare Pages |
 
 ## Local Development
 

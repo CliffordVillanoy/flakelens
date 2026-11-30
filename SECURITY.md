@@ -22,7 +22,7 @@ This is a one-person project, so these are plain intentions, not a service level
 
 ## Supported versions
 
-Only the latest version on GitHub Pages is supported: <https://cliffordvillanoy.github.io/flakelens/>. Older builds are not kept.
+Only the latest version on Cloudflare Pages is supported: <https://flakelens.pages.dev/>. Older builds are not kept. The old GitHub Pages address (`cliffordvillanoy.github.io/flakelens`) is being retired and is not supported.
 
 ## In scope
 
@@ -37,7 +37,7 @@ Only the latest version on GitHub Pages is supported: <https://cliffordvillanoy.
 - Findings that need a server, an account or a login. FlakeLens has none.
 - Attacks that need the person to already run malicious code on their own machine or in their own browser profile.
 - Denial of service from a very large file that the person chooses to open on their own machine, beyond the limits the app already states.
-- Missing HTTP security headers that GitHub Pages does not let a project set (see the accepted risks below).
+- Missing HTTP security headers on the old GitHub Pages address, which cannot send them. The supported address sends them.
 - Reports from automated scanners without a working example.
 
 ## Known and accepted risks
@@ -45,5 +45,5 @@ Only the latest version on GitHub Pages is supported: <https://cliffordvillanoy.
 These were found in a security review and are accepted for now. They are listed so you do not need to report them again.
 
 - **Non-cryptographic IDs.** Run, test and import IDs use a fast 53-bit hash, not SHA-256. A deliberately crafted file could make two runs look the same. Only the person importing a file can do this to their own data. It will be revisited before any sync or sharing feature.
-- **Content Security Policy in a meta tag.** GitHub Pages cannot send headers, so the policy is a `<meta>` tag and cannot include `frame-ancestors`. The page could be framed by another site. No account or server state is at stake. A host that supports headers would close this.
-- **Shared `github.io` origin.** Browser storage is shared by every page under the same `github.io` user address. Other scripted pages published there could read or clear FlakeLens data.
+- **Old GitHub Pages address.** It cannot send headers, so its policy is only a `<meta>` tag without `frame-ancestors`, and the page could be framed. The supported address `flakelens.pages.dev` sends the full policy with `frame-ancestors 'none'`.
+- **Shared `github.io` origin (old address only).** Browser storage there is shared by every page under the same `github.io` user address. `flakelens.pages.dev` is its own origin.
