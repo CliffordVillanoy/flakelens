@@ -1,6 +1,6 @@
 # DEV-51: Close the three secret-masking gaps (security review of DEV-36 and DEV-37)
 
-**Status:** Done locally (2026-11-28, commits `c519f45` and `d2319e9` (scrub cleanText cut fixed; scrub-report.ts hash now 1cfebf8680c97688, verify-report.ts unchanged 009f494ed878daf7) on `feat/dev-51-secret-masking` from origin/main a7bc1b7, worktree `flakelens-dev51`; dev chat reports 1386 unit + 74 e2e, typecheck, lint, build clean; not pushed or merged). M-1 Basic/Token masked like Bearer (bare only if credential-shaped); M-2 one exported KNOWN_TOKENS list in normalize.ts used by the app, scrub-report.ts and verify-report.ts; M-3 cutAtBoundary() in quote(), normalizeMessage and redactSecrets; 15 timing tests under 100 ms. The residual in the scrub cleanText pre-slice is fixed in d2319e9. Security chat re-check after the merge.
+**Status:** Merged (2026-11-28, PR #26 squashed, main b584131; PR run 46154255711 check and e2e green, scrub, verify and upload steps success; commits c519f45 and d2319e9; scrub-report.ts hash 1cfebf86, verify-report.ts 009f494e; security approved). Known limits accepted: Basic/Token heuristic can miss a short plain-word credential outside an Authorization header; natural-language secrets, short Cookie values, letters-only strings and unknown-prefix keys under 24 chars are not masked.
 
 **Goal:** `redactSecrets` masks the common credential shapes the security review found unmasked, and no quoted evidence shows a piece of a secret.
 

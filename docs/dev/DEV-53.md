@@ -1,6 +1,6 @@
 # DEV-53: Version number and v1 release
 
-**Status:** To do (owner decision 2026-11-29: planning picks the approach; owned by the Dev Ops chat; the release step waits for DEV-46)
+**Status:** DONE 2026-11-30: PR #42 "release: 1.0.0" squashed, main ce02272 (package.json and lockfile only; check, e2e, CodeQL green, no bypass); annotated tag v1.0.0 on ce02272; GitHub Release https://github.com/CliffordVillanoy/flakelens/releases/tag/v1.0.0 with the known limits, NVDA pass not done noted, only flakelens.pages.dev linked, no AI attribution. Earlier: Criterion 1 merged (PR #27, main 1ea6912: version 0.9.0; live bundle contains 0.9.0); criteria 3 to 5 (1.0.0, tag v1.0.0, GitHub Release): DEV-45 and DEV-46 merged; owner said "go ahead with the 1.0.0 release" in the planning chat 2026-11-30, relayed to Dev Ops, who still needs the owner's yes in its own chat at each push, merge, tag and release (owner decision 2026-11-29: planning picks the approach; owned by the Dev Ops chat; the release step waits for DEV-46)
 
 **Goal:** The app and its exports show a real version, and v1 is released with a tag and notes.
 
