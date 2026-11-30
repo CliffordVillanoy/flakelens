@@ -22,7 +22,8 @@ self.addEventListener('activate', (event) => {
       //    projects' pages are open on it too.
       const scope = self.registration.scope;
       const pages = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-      await Promise.all(pages.filter((c) => c.url.startsWith(scope)).map((c) => c.navigate(scope).catch(() => undefined)));
+      //    Not awaited: the new page load waits until this worker has finished activating, so waiting for it here would hang the page.
+      for (const c of pages.filter((p) => p.url.startsWith(scope))) c.navigate(scope).catch(() => undefined);
       // 3. Last: this worker is not needed any more.
       await self.registration.unregister();
     })(),

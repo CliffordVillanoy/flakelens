@@ -68,6 +68,25 @@ describe('redirect-stub/sw.js', () => {
     expect(w.log.filter((l) => l.startsWith('navigate'))).toEqual([`navigate ${SCOPE} -> ${SCOPE}`]);
   });
 
+  it('does not wait for a navigation to finish: that page load waits for this activation, so waiting would hang the page (found in a real browser)', async () => {
+    const log: string[] = [];
+    const listeners: Record<string, (e: { waitUntil: (p: Promise<unknown>) => void }) => void> = {};
+    vm.runInNewContext(source, {
+      self: {
+        registration: { scope: SCOPE, unregister: async () => void log.push('unregister') },
+        addEventListener: (t: string, fn: (typeof listeners)[string]) => void (listeners[t] = fn),
+        skipWaiting: () => undefined,
+        clients: { matchAll: async () => [{ url: SCOPE, navigate: () => new Promise(() => undefined) }] }, // never settles
+      },
+      caches: { keys: async () => [], delete: async () => true },
+      Promise,
+    });
+    const waits: Promise<unknown>[] = [];
+    listeners.activate!({ waitUntil: (p) => void waits.push(p) });
+    await Promise.all(waits);
+    expect(log).toEqual(['unregister']);
+  });
+
   it('a page that refuses navigation does not stop the unregister', async () => {
     const log: string[] = [];
     const listeners: Record<string, (e: { waitUntil: (p: Promise<unknown>) => void }) => void> = {};
