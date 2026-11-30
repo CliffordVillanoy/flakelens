@@ -10,7 +10,7 @@ import { RemoveFileDialog } from '../components/RemoveFileDialog';
 import { CommitField } from '../components/CommitField';
 import { ClearDataDialog } from '../components/ClearDataDialog';
 import { DownloadList } from '../components/DownloadList';
-import { toast, toastUndo } from '../components/Toasts';
+import { dropUndoToasts, toast, toastUndo } from '../components/Toasts';
 import { dangerButton, linkButton, secondaryButton } from '../components/buttons';
 import { navigate } from '../lib/router';
 import { cleanText } from '../lib/safeText';
@@ -32,7 +32,7 @@ const SEVERITY_ICON = {
   info: <Info size={16} className="mt-0.5 shrink-0 text-link" aria-hidden="true" />,
 } as const;
 
-function FileItem({ f, sample, onRemove }: { f: FileRow; sample: boolean; onRemove: () => void }) {
+function FileItem({ f, sample, busy, onRemove }: { f: FileRow; sample: boolean; busy: boolean; onRemove: () => void }) {
   const { key, tone, Icon } = RESULT[f.result];
   const meta = { runs: f.runs, tests: f.tests };
   return (
@@ -48,12 +48,12 @@ function FileItem({ f, sample, onRemove }: { f: FileRow; sample: boolean; onRemo
         {t(key)}
       </span>
       {!sample && (
-        <button type="button" className={`${secondaryButton} h-8 px-2.5 text-[13px]`} onClick={onRemove}>
+        <button type="button" disabled={busy} className={`${secondaryButton} h-8 px-2.5 text-[13px]`} onClick={onRemove}>
           <Trash2 size={14} aria-hidden="true" />
           {t('file.remove')}
         </button>
       )}
-      {f.runs > 0 && <CommitField f={f} readOnly={sample} />}
+      {f.runs > 0 && <CommitField f={f} readOnly={sample || busy} />}
     </li>
   );
 }
@@ -76,6 +76,7 @@ export function LoadedData({ onExitSample }: { onExitSample: () => void }) {
   const clear = async () => {
     setConfirming(false);
     await useStore.getState().clearAll();
+    dropUndoToasts();
     navigate('#/');
     toast(t('clear.done'));
   };
@@ -88,7 +89,7 @@ export function LoadedData({ onExitSample }: { onExitSample: () => void }) {
     if (!gone) return;
     if (gone.last) navigate('#/');
     toastUndo(t(gone.last ? 'toast.fileRemoved.last' : 'toast.fileRemoved', { file: cleanText(gone.fileName) }), () => {
-      void useStore.getState().restoreRemoved(gone).then(() => toast(t('toast.fileRestored', { file: cleanText(gone.fileName) })));
+      void useStore.getState().restoreRemoved(gone).then((restored) => restored && toast(t('toast.fileRestored', { file: cleanText(gone.fileName) })));
     });
   };
 
@@ -120,7 +121,7 @@ export function LoadedData({ onExitSample }: { onExitSample: () => void }) {
         </h2>
         <ul className="m-0 list-none overflow-hidden rounded-lg border border-border bg-card p-0">
           {files.map((f) => (
-            <FileItem key={f.importId} f={f} sample={sample} onRemove={() => setRemoving(f.importId)} />
+            <FileItem key={f.importId} f={f} sample={sample} busy={importing !== null} onRemove={() => setRemoving(f.importId)} />
           ))}
         </ul>
       </section>

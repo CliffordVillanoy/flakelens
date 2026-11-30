@@ -1,6 +1,6 @@
 # DEV-46: v1 review and release hand-off
 
-**Status:** To do
+**Status:** Part 2 done locally (2026-11-29): branch `review/dev-46-v1-hand-off` rebased on main d7b5a11, 11 commits, head bb7ca0d, not pushed; dev chat reports vitest 1491, typecheck, lint, build, e2e 83 green; I-1, I-2, I-3, M-1, M-2, M-5, M-6 fixed test-first; M-3, M-4, M-7 deferred or accepted; security re-check pending; the NVDA pass (owner), the live two-deploy update check (Dev Ops) and the real-data check (DEV-44) are open. Earlier status: (sent to dev chat 2026-11-29 on the owner's go; main df1a1d4; the security scan (criterion 2) is done: 0 Critical, High, Medium, SC-1 to SC-7 closed; the NVDA pass (criterion 3) needs the owner; the Cloudflare move DEV-56 runs in parallel with Dev Ops)
 
 **Goal:** An independent review of the whole v1 change set and a clear hand-off to the Dev Ops chat for versioning and release.
 
@@ -47,3 +47,12 @@
 6. Masking limits (DEV-51) are accepted and documented; DEV-52 and the Info note on uncapped key paths.
 7. DEV-44 (real-data check) is held until CI has enough artifacts, including failing or retried runs; the README must say plainly that detection was checked on the flake lab only until then.
 8. CodeQL (owner enabled default setup 2026-11-29; languages javascript-typescript and actions, weekly plus on push and PR): open alert #1, js/identity-replacement, `src/engine/cause/classify.cut.test.ts` line 25: the test replaces the text with itself (a no-op in a test, no security impact). Fix: delete the `.replace(...)` call (the assertion is unchanged) in the DEV-46 fix pass, or dismiss the alert as "used in tests". Not a launch blocker. CodeQL is listed as an added control in the security review's status table.
+
+**Part 1 result, independent review (2026-11-29, fresh subagent on Opus, read-only, branch f5fe41e; the dev chat re-verifies each finding while fixing):**
+- Review Focus 1 to 4 hold (XML limits, bounded input cuts, hostile metadata, correlation gating). Focus 5 does NOT fully hold: offline works; an update works for ONE open tab only.
+- IMPORTANT I-1: after a deploy, tabs that did not click Reload keep old JS while the worker deletes the old precache, so their lazy chunks and the parser worker 404 and the page goes blank (no error boundary); the e2e misses it because the test build only changes the index chunk. Fix: every tab reloads or shows a sticky Reload on controllerchange; an error boundary and a vite:preloadError handler offering Reload; test with a changed lazy chunk.
+- IMPORTANT I-2: removing a file during a long import brings it back in memory when the import ends, and Undo no-ops; label edits during an import are lost. Fix: fold the import result onto the current dataset, or disable Remove and label edits while importing.
+- IMPORTANT I-3: Clear all data within the 10 s Undo window leaves the Undo toast alive; pressing Undo restores the file after the clear. Fix: clearAll drops pending undo toasts and an epoch counter makes restoreRemoved refuse.
+- MINOR M-1 dynamic imports without catch (part of I-1); M-2 not-imported CSV/JSON text lacks redactSecrets in loaded.ts; M-3 log match counting uses raw text but marking uses masked text (search the displayed text, memoise); M-4 keep one live region mounted in Toasts; M-5 drop a useless e2e timeout line; M-6 dead code; M-7 frame-ancestors cannot be set by a meta tag (accepted: Cloudflare headers, DEV-56).
+- Clean: secret masking, markdown and CSV injection, worker scope and hash check, privacy, v0 and corrupt rows, engine boundary, copy, reduced motion. Not checked by the reviewer: browsers, axe, screen reader, Safari, Firefox, a 200 MB drop.
+- Fix pass order (planning, test-first, one commit each): I-3, M-2, I-2, then I-1 and M-1 after the Cloudflare worker fix (branch fix/dev-56-redirected-index) is merged, because both touch the worker; M-3, M-4, M-5, M-6; M-7 accepted. The security chat re-checks I-1 (worker and update flow), I-3 (privacy) and M-2.

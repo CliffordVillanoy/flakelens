@@ -7,7 +7,7 @@ import { navigate } from '../lib/router';
 import { reload } from '../lib/reload';
 import { ClearDataDialog } from './ClearDataDialog';
 import { secondaryButton } from './buttons';
-import { toast } from './Toasts';
+import { dropUndoToasts, toast } from './Toasts';
 
 // Board 11: one banner at a time, in the page flow under the header at the content width. Order: failed (an error,
 // role alert, no Dismiss), then skipped rows, then storage off (warnings: Dismiss lasts until the next page load).
@@ -31,6 +31,7 @@ export function StorageBanner() {
   const clear = async () => {
     setConfirming(false);
     await useStore.getState().clearAll();
+    dropUndoToasts();
     navigate('#/');
     toast(t('clear.done'));
   };

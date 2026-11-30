@@ -5,7 +5,7 @@ import { t } from '../copy';
 import { useStore } from '../data/store';
 import { loadedSummary } from '../data/loaded';
 import { ClearDataDialog } from '../components/ClearDataDialog';
-import { toast } from '../components/Toasts';
+import { dropUndoToasts, toast } from '../components/Toasts';
 import { dangerButton, secondaryButton } from '../components/buttons';
 import { getPref, setPref } from '../lib/prefs';
 import { navigate } from '../lib/router';
@@ -110,6 +110,7 @@ export function Settings() {
   const clear = async () => {
     setConfirming(false);
     await useStore.getState().clearAll();
+    dropUndoToasts();
     navigate('#/');
     toast(t('clear.done'));
   };

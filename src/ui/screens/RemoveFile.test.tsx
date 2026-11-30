@@ -107,3 +107,53 @@ it('sample data has no Remove buttons', async () => {
   await screen.findByRole('heading', { level: 1, name: 'Loaded data' });
   expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull();
 });
+
+// DEV-46 review I-3: Undo must not bring data back after Clear all data.
+it('Clear all data inside the Undo window: the Undo toast goes, and nothing is restored', async () => {
+  await open([lab('run-00.json'), lab('run-01.json')]);
+  const user = userEvent.setup();
+  await user.click(within(row('run-00.json')).getByRole('button', { name: 'Remove' }));
+  await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Remove file' }));
+  expect(await screen.findByRole('button', { name: 'Undo' })).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Clear all data' }));
+  await user.click(within(await screen.findByRole('dialog', { name: 'Clear all data?' })).getByRole('button', { name: 'Clear all data' }));
+  await screen.findByRole('heading', { level: 1, name: /flaky tests/i });
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()); // the toast went with the data
+  expect(ids()).toEqual([]);
+  expect(await loadDataset()).toMatchObject({ imports: [] });
+});
+
+it('a removal made before Clear all data cannot be undone afterwards, even if the toast were still there (store level)', async () => {
+  await useStore.getState().restore();
+  await useStore.getState().importFiles([lab('run-00.json'), lab('run-01.json')]);
+  const gone = (await useStore.getState().removeImport(useStore.getState().dataset.imports[0]!.importId))!;
+  await useStore.getState().clearAll();
+  expect(await useStore.getState().restoreRemoved(gone)).toBe(false);
+  expect(ids()).toEqual([]);
+  expect((await loadDataset()).imports).toEqual([]);
+});
+
+it('Undo without a clear in between still restores, and says so', async () => {
+  await useStore.getState().restore();
+  await useStore.getState().importFiles([lab('run-00.json'), lab('run-01.json')]);
+  const gone = (await useStore.getState().removeImport(useStore.getState().dataset.imports[0]!.importId))!;
+  expect(await useStore.getState().restoreRemoved(gone)).toBe(true);
+  expect(ids()).toHaveLength(2);
+});
+
+// DEV-46 review I-2: Remove, Undo and label edits must not race a running import (the import writes its result over the state it
+// started from, so a removed file would come back and a label would be lost).
+it('while an import runs: Remove is disabled, and the store refuses to remove, restore or label', async () => {
+  await open([lab('run-00.json'), lab('run-01.json')]);
+  const id = useStore.getState().dataset.imports[0]!.importId;
+  const gone = (await useStore.getState().removeImport(id))!;
+  useStore.setState({ importing: { files: ['big.json'], done: 0 } });
+  expect(await useStore.getState().removeImport(useStore.getState().dataset.imports[0]!.importId)).toBeNull();
+  expect(await useStore.getState().restoreRemoved(gone)).toBe(false);
+  expect(await useStore.getState().setCommitLabel(useStore.getState().dataset.imports[0]!.importId, 'abc1234')).toBe('readonly');
+  expect(ids()).toEqual(['run-01.json']); // nothing changed
+  expect(screen.getAllByRole('button', { name: 'Remove' }).every((b) => (b as HTMLButtonElement).disabled)).toBe(true);
+  expect(screen.getAllByRole('textbox').every((b) => (b as HTMLInputElement).readOnly || (b as HTMLInputElement).disabled)).toBe(true);
+  useStore.setState({ importing: null });
+  expect(await useStore.getState().restoreRemoved(gone)).toBe(true); // and it all works again afterwards
+});

@@ -1,7 +1,8 @@
-import { cpSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type Page } from '@playwright/test';
 import { writePwaFiles } from '../scripts/pwa-build';
 import { addFiles, openApp, sampleFile, trySample } from './helpers';
@@ -116,7 +117,9 @@ test('an update: the toast appears with Reload, the open page keeps running buil
     await page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r!.update()));
     const toast = page.getByText('A new version of FlakeLens is ready. Reload to use it.');
     await expect(toast).toBeVisible();
-    await expect(toast).toBeVisible({ timeout: 100 }); // no timer: it stays
+    // the update toast, scanned with axe (DEV-46): serious and critical findings fail
+    const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+    expect(axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => v.id)).toEqual([]);
     expect(await page.evaluate(() => (window as { __build?: string }).__build)).toBe('A'); // the open page was not swapped
     expect(await page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => !!r!.waiting))).toBe(true);
     expect(await cacheNames(page)).toHaveLength(2); // the new build is stored, the old one still serves
@@ -160,6 +163,54 @@ test('a host that redirects /index.html: the page still loads with the worker in
     await page.reload();
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await context.setOffline(false);
+  } finally {
+    await new Promise((r) => server.close(r));
+  }
+});
+
+// DEV-46 review I-1: two tabs on build A. One takes build B; the other (still running A) is told, and when it asks for a screen file that
+// build B no longer has, it shows Reload instead of a blank page. Build B here has no Settings chunk, as after a deploy that renamed it.
+test('two tabs: the tab that did not click Reload is told, and a screen whose file is gone offers Reload, not a blank page', async ({ page, context }) => {
+  const a = makeBuild('A');
+  const b = makeBuild('B');
+  for (const f of readdirSync(path.join(b, 'assets'))) if (f.startsWith('Settings-')) rmSync(path.join(b, 'assets', f));
+  writePwaFiles(b); // the file list now lacks the Settings chunk
+  let root = a;
+  const server: Server = createServer((req, res) => {
+    const p = decodeURIComponent((req.url ?? '/').split('?')[0]!).replace(/^\/flakelens\//, '');
+    const file = path.join(root, p === '' ? 'index.html' : p);
+    try {
+      if (!path.resolve(file).startsWith(path.resolve(root))) throw new Error('outside');
+      const body = readFileSync(file); // read first: a missing file must be a clean 404
+      res.writeHead(200, { 'content-type': TYPES[path.extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-cache' }).end(body);
+    } catch {
+      res.writeHead(404).end();
+    }
+  });
+  await new Promise<void>((r) => server.listen(0, r));
+  const url = `http://localhost:${(server.address() as { port: number }).port}/flakelens/`;
+  const build = (p: Page) => p.evaluate(() => (window as { __build?: string }).__build).catch(() => 'reloading');
+  try {
+    await page.goto(url);
+    await registered(page); // tab 1, on build A, controlled
+    const tab2 = await context.newPage();
+    await tab2.goto(url);
+    await expect.poll(() => tab2.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+
+    root = b;
+    await tab2.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r!.update()));
+    await tab2.getByRole('button', { name: 'Reload', exact: true }).click();
+    await expect.poll(() => build(tab2)).toBe('B');
+
+    // tab 1 still runs build A, and is told
+    expect(await build(page)).toBe('A');
+    await expect(page.getByText('A new version of FlakeLens is ready. Reload to use it.')).toBeVisible();
+    // it ignores that and opens Settings: build B has no such file. No blank page: the alert with Reload.
+    await page.evaluate(() => (window.location.hash = '#/settings'));
+    const alert = page.getByRole('alert');
+    await expect(alert).toContainText('A new version of FlakeLens is ready. Reload to use it.');
+    await alert.getByRole('button', { name: 'Reload', exact: true }).click();
+    await expect.poll(() => build(page)).toBe('B');
   } finally {
     await new Promise((r) => server.close(r));
   }

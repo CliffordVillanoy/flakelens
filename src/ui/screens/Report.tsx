@@ -9,6 +9,7 @@ import { primaryButton, secondaryButton } from '../components/buttons';
 import { downloadFile } from '../lib/download';
 import { navigate } from '../lib/router';
 import { version } from '../../../package.json'; // a named import: the rest of package.json is left out of the build
+import { toastReload } from '../lib/pwa';
 
 // Board 14 "Report": the Markdown summary of a scope, as a preview and as the exact text. The page never changes data.
 // The scope comes in the address (#/report?scope=view|all&status=&q=), so the Export menu is the one place that decides it.
@@ -36,7 +37,11 @@ export function Report({ query, onBrowse }: { query: URLSearchParams; onBrowse: 
 
   // The likely cause of the top Flaky tests, worked out by the failure-group code (its own chunk). Only medium and high confidence.
   const loadCauses = async (): Promise<Causes> => {
-    const groups = await import('../data/groups');
+    const groups = await import('../data/groups').catch(() => null); // the file is gone (a newer deploy): the report goes without causes and offers Reload
+    if (!groups) {
+      toastReload();
+      return new Map();
+    }
     const out = new Map<string, { cause: string; level: 'medium' | 'high' }>();
     for (const r of scoped.filter((x) => x.score.label === 'flaky').slice(0, TOP_FLAKY)) {
       const group = groups.groupForTest(ds, r.score.testId);

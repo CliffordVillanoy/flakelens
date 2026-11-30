@@ -15,12 +15,13 @@ interface Hooks {
   reload: () => void;
 }
 
-function announceUpdate(waiting: ServiceWorker, sw: ServiceWorkerContainer, hooks: Hooks) {
+function announceUpdate(waiting: ServiceWorker, sw: ServiceWorkerContainer, hooks: Hooks, taking: { now: boolean }) {
   // Asked now, not when the page started: whether results would be lost depends on the state at this moment.
   const { storage, mode } = useStore.getState();
   const loses = storage !== 'ok' && mode === 'user';
   let done = false;
   const apply = () => {
+    taking.now = true; // this tab asked for the takeover: it reloads itself, the other tabs are told
     // The worker takes over only on this click, and the page reloads only after it did: old and new files are never mixed.
     sw.addEventListener(
       'controllerchange',
@@ -38,18 +39,30 @@ function announceUpdate(waiting: ServiceWorker, sw: ServiceWorkerContainer, hook
   else toastSticky(t('pwa.update'), { label: t('pwa.updateAction'), run: apply });
 }
 
-/** Watches a registration: a worker that waits shows the update toast; the very first worker shows "works offline" once. */
+/** The new version is in use by another tab: this tab reloads on request. No message to the worker, it is already in control. */
+export const toastReload = (hooks: Hooks = { reload: () => reload.now() }) => toastSticky(t('pwa.update'), { label: t('pwa.updateAction'), run: hooks.reload });
+
+/**
+ * Watches a registration. A worker that waits shows the update toast. "Works offline" is shown once per install, on the first load
+ * that the worker controls (the load after the first visit), when it is true: not on the first visit, which the worker does not control.
+ */
 export function watchRegistration(reg: ServiceWorkerRegistration, sw: ServiceWorkerContainer, hooks: Hooks = { reload: () => reload.now() }) {
+  if (sw.controller && !getPref('offlineReadyShown', false)) {
+    setPref('offlineReadyShown', true);
+    toast(t('pwa.offlineReady'), 8000);
+  }
+  const taking = { now: false }; // this tab clicked Reload and is waiting for the worker to take over
   const track = (w: ServiceWorker) =>
     w.addEventListener('statechange', () => {
-      if (sw.controller) {
-        if (w.state === 'installed') announceUpdate(w, sw, hooks); // an old worker is in control: this one waits for consent
-      } else if (w.state === 'activated' && !getPref('offlineReadyShown', false)) {
-        setPref('offlineReadyShown', true);
-        toast(t('pwa.offlineReady'), 8000);
-      }
+      if (sw.controller && w.state === 'installed') announceUpdate(w, sw, hooks, taking); // an old worker is in control: this one waits for consent
     });
-  if (reg.waiting && sw.controller) announceUpdate(reg.waiting, sw, hooks);
+  if (reg.waiting && sw.controller) announceUpdate(reg.waiting, sw, hooks, taking);
+  // Another tab let the new worker take over: this tab's build files are gone from the cache, so it must reload to keep working.
+  // (The tab that clicked Reload reloads itself. A page the worker never controlled has no old files to lose.)
+  if (sw.controller)
+    sw.addEventListener('controllerchange', () => {
+      if (!taking.now) toastReload(hooks);
+    });
   if (reg.installing) track(reg.installing);
   reg.addEventListener('updatefound', () => reg.installing && track(reg.installing));
 }

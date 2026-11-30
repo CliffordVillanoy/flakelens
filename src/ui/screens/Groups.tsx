@@ -205,7 +205,7 @@ export function Groups() {
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-2.5">
-            <label className="flex h-9 flex-[1_1_280px] items-center gap-2 rounded-md border border-input bg-card px-2.5 focus-within:border-link">
+            <label className="flex h-9 flex-[1_1_280px] items-center gap-2 rounded-md border border-input bg-card px-2.5 focus-within:border-link focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring">
               <Search size={16} className="text-muted-foreground" aria-hidden="true" />
               <span className="sr-only">{t('groups.search')}</span>
               <input

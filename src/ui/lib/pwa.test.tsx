@@ -1,9 +1,12 @@
-import { it, expect, vi, afterEach } from 'vitest';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Toasts, clearToasts } from '../components/Toasts';
 import { useStore } from '../data/store';
+import { clearPrefs, setPref } from './prefs';
 import { PRECACHE_PREFIX, clearUserCaches, installApp, isIosSafari, trackInstall, usePwa, watchRegistration } from './pwa';
 
+const forgetOffline = () => window.localStorage.removeItem('flakelens.offlineReadyShown'); // a new install
+beforeEach(() => setPref('offlineReadyShown', true));
 afterEach(() => {
   clearToasts();
   vi.restoreAllMocks();
@@ -152,20 +155,39 @@ it('storage off but nothing loaded, sample data only, or stored data: the plain 
   }
 });
 
-it('the first install shows "works offline" once, and not again on a later install', () => {
-  vi.useFakeTimers();
+it('the first visit shows no "works offline" toast: the page is not controlled by the worker yet', () => {
+  forgetOffline();
   render(<Toasts />);
   const first = worker('installing');
   act(() => watchRegistration(registration({ installing: first }) as never, container(null) as never, noReload));
   setState(first, 'activated');
-  expect(screen.getByText('FlakeLens now works offline.')).toBeInTheDocument();
-  act(() => void vi.advanceTimersByTime(8_300));
   expect(screen.queryByText('FlakeLens now works offline.')).toBeNull();
-  const again = worker('installing');
-  act(() => watchRegistration(registration({ installing: again }) as never, container(null) as never, noReload));
-  setState(again, 'activated');
+});
+
+it('the next load, controlled by the worker, shows it once with an 8 s timer, and never again', () => {
+  forgetOffline();
+  vi.useFakeTimers();
+  render(<Toasts />);
+  act(() => watchRegistration(registration() as never, container({}) as never, noReload));
+  expect(screen.getByText('FlakeLens now works offline.')).toBeInTheDocument();
+  act(() => void vi.advanceTimersByTime(6_000));
+  expect(screen.queryByText('FlakeLens now works offline.')).not.toBeNull();
+  act(() => void vi.advanceTimersByTime(2_400));
+  expect(screen.queryByText('FlakeLens now works offline.')).toBeNull();
+  act(() => watchRegistration(registration() as never, container({}) as never, noReload)); // a third load
   expect(screen.queryByText('FlakeLens now works offline.')).toBeNull();
   vi.useRealTimers();
+});
+
+it('Clear all data keeps the once-per-install flag, so the toast does not come back after it', () => {
+  forgetOffline();
+  render(<Toasts />);
+  act(() => watchRegistration(registration() as never, container({}) as never, noReload));
+  expect(screen.getByText('FlakeLens now works offline.')).toBeInTheDocument();
+  clearPrefs();
+  act(() => clearToasts());
+  act(() => watchRegistration(registration() as never, container({}) as never, noReload));
+  expect(screen.queryByText('FlakeLens now works offline.')).toBeNull();
 });
 
 it('an updated worker (one already in control) does not say "works offline"', () => {
@@ -212,4 +234,57 @@ it('Safari on iPhone and iPad is told how to install; other browsers are not', (
   expect(isIosSafari(mac, 0)).toBe(false); // a Mac
   expect(isIosSafari('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/120.0 Mobile/15E148 Safari/604.1', 5)).toBe(false);
   expect(isIosSafari('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36', 0)).toBe(false);
+});
+
+// ---- DEV-46 review I-1: the other tabs ----
+// When one tab takes the new worker, the old build files are gone from the cache for every tab. A tab that did not click Reload must
+// be told, or its lazy screens and its parser worker fail against files a new deploy removed.
+it('a tab that did not click Reload is told when another tab let the new worker take over', () => {
+  render(<Toasts />);
+  const sw = container({});
+  const doReload = vi.fn();
+  act(() => watchRegistration(registration() as never, sw as never, { reload: doReload }));
+  expect(screen.queryByRole('button', { name: 'Reload' })).toBeNull();
+  act(() => void sw.dispatchEvent(new Event('controllerchange'))); // the other tab's Reload
+  expect(screen.getByText('A new version of FlakeLens is ready. Reload to use it.')).toBeInTheDocument();
+  const waiting = worker('installed');
+  fireEvent.click(screen.getByRole('button', { name: 'Reload' }));
+  expect(doReload).toHaveBeenCalledTimes(1);
+  expect(waiting.postMessage).not.toHaveBeenCalled(); // the worker is already in control: only the page reloads
+});
+
+it('the tab that clicked Reload reloads once and shows no second toast', async () => {
+  render(<Toasts />);
+  const sw = container({});
+  const doReload = vi.fn();
+  act(() => watchRegistration(registration({ waiting: worker('installed') }) as never, sw as never, { reload: doReload }));
+  fireEvent.click(screen.getByRole('button', { name: 'Reload' }));
+  act(() => void sw.dispatchEvent(new Event('controllerchange')));
+  expect(doReload).toHaveBeenCalledTimes(1);
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Reload' })).toBeNull()); // the clicked toast fades out, no second one comes
+});
+
+it('a page the worker never controlled (the first visit) is not told: it has no old files to lose', () => {
+  render(<Toasts />);
+  const sw = container(null);
+  act(() => watchRegistration(registration() as never, sw as never, noReload));
+  act(() => void sw.dispatchEvent(new Event('controllerchange')));
+  expect(screen.queryByRole('button', { name: 'Reload' })).toBeNull();
+});
+
+// DEV-46 (security check): the sticky update toast needs an old worker in control. On a first, uncontrolled visit it never shows,
+// whichever way the new worker arrives; and a tab that clicked Reload does not get a second one (see the test above).
+it('the update toast never shows on a first uncontrolled visit: a worker installing, installed or waiting, with no controller', () => {
+  render(<Toasts />);
+  const sw = container(null);
+  const waiting = worker('installed');
+  const installing = worker('installing');
+  const reg = registration({ installing, waiting });
+  act(() => watchRegistration(reg as never, sw as never, noReload));
+  setState(installing, 'installed');
+  act(() => void reg.dispatchEvent(new Event('updatefound')));
+  act(() => void sw.dispatchEvent(new Event('controllerchange')));
+  expect(screen.queryByText('A new version of FlakeLens is ready. Reload to use it.')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Reload' })).toBeNull();
+  expect(waiting.postMessage).not.toHaveBeenCalled();
 });

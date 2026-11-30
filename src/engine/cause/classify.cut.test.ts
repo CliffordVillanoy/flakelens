@@ -22,7 +22,7 @@ describe('evidence cut', () => {
       const r = classifyFailure({ message: line, stack: '' });
       expect(r.evidence.length, String(offset)).toBeGreaterThan(0);
       for (const e of r.evidence) {
-        for (let n = 4; n <= TOKEN.length; n++) expect(e.text, `${offset}: ${n} characters`).not.toContain(TOKEN.slice(0, n).replace(/^ghp_/, 'ghp_'));
+        for (let n = 4; n <= TOKEN.length; n++) expect(e.text, `${offset}: ${n} characters`).not.toContain(TOKEN.slice(0, n));
         expect(redactSecrets(e.text), String(offset)).not.toContain(TOKEN.slice(4, 12));
       }
     }

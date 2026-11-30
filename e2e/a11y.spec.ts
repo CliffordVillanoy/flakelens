@@ -211,6 +211,56 @@ for (const theme of ['dark', 'light'] as const) {
       await scan(page, theme, '23-toast-undo');
     });
 
+    // DEV-46: the install row in its three states (the browser offers installation, installed, Safari on iPhone) and the
+    // offline-ready toast that the first visit shows. The update toast is scanned in e2e/pwa.spec.ts, where a second build exists.
+    test('Settings install row and the offline-ready toast', async ({ page }) => {
+      await openApp(page, theme);
+      await page.evaluate(() => navigator.serviceWorker.ready.then(() => true)); // the worker installed on this first visit: no toast yet
+      await page.reload(); // the next load is controlled by the worker: the toast shows
+      const offline = page.getByText('FlakeLens now works offline.');
+      await expect(offline).toBeVisible({ timeout: 15_000 });
+      await scan(page, theme, '35-toast-offline-ready');
+      await page.evaluate(() => (window.location.hash = '#/settings'));
+      await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
+      await page.evaluate(() => window.dispatchEvent(Object.assign(new Event('beforeinstallprompt', { cancelable: true }), { prompt: async () => {} })));
+      await expect(page.getByRole('button', { name: 'Install app' })).toBeVisible();
+      await scan(page, theme, '36-settings-install');
+      await page.evaluate(() => window.dispatchEvent(new Event('appinstalled')));
+      await expect(page.getByText('FlakeLens is installed')).toBeVisible();
+      await scan(page, theme, '37-settings-installed');
+    });
+
+    // DEV-46 (UI/UX): focus on a search box is a 2px ring that passes 3:1 against the page it sits on, not only a border colour.
+    test('search boxes show a focus ring', async ({ page }) => {
+      await openApp(page, theme);
+      await importSampleFilesAsOwn(page);
+      for (const hash of ['#/tests', '#/groups']) {
+        await page.evaluate((h) => (window.location.hash = h), hash);
+        const box = page.locator('input[type=search]').first();
+        await expect(box).toBeVisible();
+        await box.focus();
+        const m = await box.evaluate((input) => {
+          const label = input.closest('label')!;
+          const cs = getComputedStyle(label);
+          const rgb = (c: string) => (c.match(/[\d.]+/g) ?? []).map(Number);
+          const lum = ([r, g, b]: number[]) => {
+            const f = (v: number) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+            return 0.2126 * f(r!) + 0.7152 * f(g!) + 0.0722 * f(b!);
+          };
+          let bg = label.parentElement;
+          while (bg && (rgb(getComputedStyle(bg).backgroundColor)[3] ?? 1) === 0) bg = bg.parentElement;
+          const back = rgb(getComputedStyle(bg ?? document.body).backgroundColor);
+          const ring = rgb(cs.outlineColor);
+          const [a, b] = [lum(ring), lum(back)].sort((x, y) => y - x);
+          return { style: cs.outlineStyle, width: parseFloat(cs.outlineWidth), ratio: (a! + 0.05) / (b! + 0.05) };
+        });
+        expect(m.style, hash).toBe('solid');
+        expect(m.width, hash).toBe(2);
+        expect(m.ratio, `${theme} ${hash}`).toBeGreaterThanOrEqual(3);
+        await scan(page, theme, hash === '#/tests' ? '38-tests-search-focus' : '39-groups-search-focus');
+      }
+    });
+
     test('Leave-sample dialog and storage warning', async ({ page }) => {
       await page.addInitScript(() => {
         Object.defineProperty(window, 'indexedDB', {

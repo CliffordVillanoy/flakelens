@@ -672,7 +672,7 @@ Existing keys confirmed as they are: `storage.off`, `storage.fail`, `storage.ski
 | `pwa.updateAction` | Reload | Primary button in the toast `pwa.update` |
 | `pwa.update.storageOff` | A new version is ready. Reloading clears your results because this browser isn't saving them. | Shown instead of `pwa.update` when storage is off and data is loaded. Its one action is `pwa.updateAction.anyway` (decided 2026-11-29: no second "Reload" button, both did the same) |
 | `pwa.updateAction.anyway` | Reload anyway | The only action button of `pwa.update.storageOff`, in the secondary style (never filled green: it can lose data). Dismiss stays |
-| `pwa.offlineReady` | FlakeLens now works offline. | Toast, closes itself after 8 s, shown once per install |
+| `pwa.offlineReady` | FlakeLens now works offline. | Toast, closes itself after 8 s, shown once per install, on the first load that the service worker controls (decided 2026-11-29: not on the first visit, when it is not yet true) |
 | `pwa.install.title` | Install FlakeLens | Row in Settings, About |
 | `pwa.install.tip` | Opens in its own window and works offline. Your data stays in this browser. | Confirmed. Tooltip on the Settings install row, never a visible line (rule 8). Replaces `pwa.install.hint` |
 | `pwa.install.action` | Install app | Button, download icon |
