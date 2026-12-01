@@ -108,3 +108,11 @@ it('an over-long key name is rejected too, with a short path', () => {
   expect(r.map((p) => p.kind)).toContain('too-long');
   expect(JSON.stringify(r).length).toBeLessThan(1000);
 });
+
+// DEV-52 follow-up: every problem kind prints a short path, not only too-long and unknown-key.
+it('a long key name with an email in it, a path in it, or a top-level stranger prints a capped path', () => {
+  const name = (s: string) => s + 'K'.repeat(5000);
+  const r = verifyReport({ ...base(), config: { [name('a@example.com')]: 1, [name('/home/')]: 2 }, [name('stranger')]: 3 }, 1000);
+  expect(r.map((p) => p.kind)).toEqual(expect.arrayContaining(['email', 'absolute-path', 'unknown-top-level-key']));
+  expect(r.every((p) => p.at.length <= 203)).toBe(true);
+});
