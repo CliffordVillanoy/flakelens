@@ -16,6 +16,14 @@ const csp = (): Plugin => ({
 export default defineConfig({
   base: './',
   plugins: [react(), tailwindcss(), csp(), pwaPlugin()],
+  build: {
+    rolldownOptions: {
+      output: {
+        // Vite 8.4 (rolldown 1.3) folds React into the main chunk (527 kB); keep it apart so the main bundle stays under the 500 kB budget.
+        codeSplitting: { groups: [{ name: 'vendor', test: /node_modules/ }] },
+      },
+    },
+  },
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   test: {
     projects: [
