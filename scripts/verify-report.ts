@@ -82,7 +82,7 @@ export function verifyReport(report: Json, bytes: number): Problem[] {
       }
     }
   }
-  return out;
+  return out.map((p) => ({ ...p, at: short(p.at) })); // every key path is capped here, so no problem kind can print an uncapped name
 }
 
 if (process.argv[1]?.endsWith('verify-report.ts')) {
