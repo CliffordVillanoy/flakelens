@@ -22,10 +22,6 @@ updates:
       # (Dependabot PR #1). Remove this rule once typescript-eslint supports TypeScript 7; the migration needs its own ticket.
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
-      # vite 8.4.0 (rolldown 1.3.4) stops splitting the router chunk: the main bundle goes from 335 kB to 527 kB and e2e/bundle.spec.ts
-      # (limit 500 kB) fails (Dependabot PR #43). Remove this rule once the split is restored in vite.config.ts or the budget is changed on purpose.
-      - dependency-name: "vite"
-        update-types: ["version-update:semver-minor"]
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:

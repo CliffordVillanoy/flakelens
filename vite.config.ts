@@ -16,6 +16,14 @@ const csp = (): Plugin => ({
 export default defineConfig({
   base: './',
   plugins: [react(), tailwindcss(), csp(), pwaPlugin()],
+  build: {
+    rolldownOptions: {
+      output: {
+        // Why: rolldown 1.3.4 (vite 8.4) inlines the accidental shared chunk into index (527 kB, over the 500 kB budget). Remove or revisit if it stops being needed.
+        codeSplitting: { groups: [{ name: 'vendor', test: /node_modules/ }] },
+      },
+    },
+  },
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   test: {
     projects: [
