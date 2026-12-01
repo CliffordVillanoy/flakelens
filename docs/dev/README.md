@@ -108,6 +108,7 @@ Written 2026-11-25. Build order is in "Build sequence from 2026-11-26" in the v1
 | [DEV-54](DEV-54.md) | Security scan fixes: log search freeze, import text caps, JSON commits masking | Frontend and backend (small) | none | Merged (PR #30) |
 | [DEV-55](DEV-55.md) | CI hardening from the security scan, and an error-text artifact | CI/CD (Dev Ops) | none | Done (PR #31, artifact read clean) |
 | [DEV-56](DEV-56.md) | Move hosting to Cloudflare Pages (proposal) | CI/CD and hosting (Dev Ops) | owner decision | Approved to start (owner confirmed in the security chat) |
+| [DEV-57](DEV-57.md) | Restore the router chunk split for Vite 8.4 | Build tooling (dev chat) | none | Drafted, not sent (optional) |
 
 ### Renumbering (2026-11-26)
 
