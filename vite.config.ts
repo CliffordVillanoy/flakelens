@@ -19,7 +19,7 @@ export default defineConfig({
   build: {
     rolldownOptions: {
       output: {
-        // Vite 8.4 (rolldown 1.3) folds React into the main chunk (527 kB); keep it apart so the main bundle stays under the 500 kB budget.
+        // Why: rolldown 1.3.4 (vite 8.4) inlines the accidental shared chunk into index (527 kB, over the 500 kB budget). Remove or revisit if it stops being needed.
         codeSplitting: { groups: [{ name: 'vendor', test: /node_modules/ }] },
       },
     },
