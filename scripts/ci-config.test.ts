@@ -56,6 +56,13 @@ it('typescript major updates are ignored until typescript-eslint supports TypeSc
   expect(actions).not.toMatch(/ignore:/);
 });
 
+it('vite minor updates are held until the router chunk split is restored, with the reason in a comment', () => {
+  const d = read('.github/dependabot.yml');
+  const npm = d.split(/^ {2}- package-ecosystem: /m).find((b) => b.startsWith('"npm"'))!;
+  expect(npm).toMatch(/- dependency-name: "vite"\n\s+update-types: \["version-update:semver-minor"\]/);
+  expect(d).toMatch(/#.*bundle\.spec/);
+});
+
 it('only documented Dependabot v2 keys are used', () => {
   const d = read('.github/dependabot.yml');
   const allowed = new Set([
