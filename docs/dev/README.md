@@ -109,6 +109,7 @@ Written 2026-11-25. Build order is in "Build sequence from 2026-11-26" in the v1
 | [DEV-55](DEV-55.md) | CI hardening from the security scan, and an error-text artifact | CI/CD (Dev Ops) | none | Done (PR #31, artifact read clean) |
 | [DEV-56](DEV-56.md) | Move hosting to Cloudflare Pages (proposal) | CI/CD and hosting (Dev Ops) | owner decision | Approved to start (owner confirmed in the security chat) |
 | [DEV-57](DEV-57.md) | Restore the router chunk split for Vite 8.4 | Build tooling (dev chat) | none | Done (#51) |
+| [DEV-58](DEV-58.md) | Retire GitHub Pages (DEV-56 step 5) | CI/CD and hosting (Dev Ops) | not before 2026-12-30, owner yes, security review | Sent to Dev Ops, waiting for the date |
 
 ### Renumbering (2026-11-26)
 
